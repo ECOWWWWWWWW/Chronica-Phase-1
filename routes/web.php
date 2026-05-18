@@ -1,0 +1,50 @@
+<?php
+
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\LessonController;
+use App\Http\Controllers\AdminController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return view('auth.login');
+});
+
+
+
+Route::middleware(['auth', 'teacher'])->group(function () {
+
+    Route::get('/dashboard', [LessonController::class, 'index'])->name('dashboard');
+    Route::get('/lesson', [LessonController::class, 'create'])->name('lesson.create-lesson');
+    Route::get('/lesson-draft', [LessonController::class, 'draft'])->name('lesson.draft');
+    Route::get('/lesson-dll', [LessonController::class, 'dll'])->name('lesson.dll');
+    Route::get('/lesson-approved', [LessonController::class, 'approved'])->name('lesson.approved');
+    Route::get('/lesson-archive', [LessonController::class, 'archive'])->name('lesson.archive');
+    Route::get('/notifications', [LessonController::class, 'notifications'])->name('notifications.index');
+    Route::get('/settings', [LessonController::class, 'settings'])->name('settings');
+
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+
+Route::middleware(['auth', 'admin'])->group(function () {
+
+    Route::get('/admin/dashboard', [AdminController::class, 'index'])->name('dashboard');
+    Route::get('/admin_profile/{id}', [AdminController::class, 'showProfile'])->name('admin_profile');
+    Route::get('/user_management/', [AdminController::class, 'users'])->name('admin.users');
+    Route::get('/melc/', [AdminController::class, 'melc'])->name('admin.melc');
+    Route::get('/template/', [AdminController::class, 'template'])->name('admin.template');
+    Route::get('/admin/settings/', [AdminController::class, 'settings'])->name('admin.settings');
+    Route::put('/admin_profile/{id}', [AdminController::class, 'updateProfile'])->name('update.admin_profile');
+    Route::delete('/admin_profile', [AdminController::class, 'deleteProfile'])->name('delete.admin_profile');
+    Route::delete('/admin_profile/{id}', [AdminController::class, 'deleteUser'])->name('delete.user');
+});
+
+Route::middleware(['auth', 'school_head'])->group(function () {
+
+    Route::get('/head/dashboard', [AdminController::class, 'head'])->name('dashboard');
+    Route::get('/school-head/settings', [ProfileController::class, 'headSettings'])->name('dashboard');
+});
+
+require __DIR__.'/auth.php';

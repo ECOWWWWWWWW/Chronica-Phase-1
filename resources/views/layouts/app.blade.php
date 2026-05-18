@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Chronica</title>
+
+    <!-- Tailwind -->
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body class="bg-gray-100">
+
+    <!-- PAGE CONTENT -->
+    <div class="flex min-h-screen sticky">
+
+        <!-- Sidebar -->
+        @if (auth()->user()->role === 'admin')
+            @include('components.sidebar.admin')
+        @elseif(auth()->user()->role === 'school_head')
+            @include('components.sidebar.schoolHead')
+        @else
+            @include('components.sidebar.teacher')
+        @endif
+
+        <!-- Main area -->
+        <div class="flex-1 flex flex-col">
+
+            <!-- Navbar -->
+            <!-- Sidebar -->
+            @if (auth()->user()->role === 'admin')
+                @include('components.navbar.admin')
+            @elseif(auth()->user()->role === 'school_head')
+                @include('components.navbar.school_head')
+            @else
+                @include('components.navbar.teacher')
+            @endif
+
+            <!-- Page Content -->
+            <main class="p-6">
+                @yield('content')
+            </main>
+
+        </div>
+    </div>
+
+    <!-- JS (IMPORTANT FOR DROPDOWNS) -->
+    <script>
+        function toggleProfileMenu() {
+            const menu = document.getElementById('profileDropdown');
+            menu.classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('profileDropdown');
+            const profile = document.getElementById('profileMenu');
+
+            if (profile && !profile.contains(event.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+    </script>
+
+    <!-- Activate Lucide Icons -->
+    <script>
+        lucide.createIcons();
+    </script>
+
+</body>
+
+</html>

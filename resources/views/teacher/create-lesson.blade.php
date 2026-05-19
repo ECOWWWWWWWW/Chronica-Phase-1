@@ -1,151 +1,551 @@
 @extends('layouts.app')
 
 @section('content')
+    <div x-data="lessonBuilder()" x-init="init()" class="flex h-screen" style="background-color: #F5F5F5">
 
-<div class="mb-6">
-    <h1 class="text-3xl mb-2 text-gray-900">
-        Lesson Builder
-    </h1>
-    <p class="text-gray-600">Create a new Daily Lesson Log</p>
-</div>
+        <div class="flex-1 flex flex-col overflow-hidden">
 
-<!-- Filter Bar -->
-<div class="bg-white rounded-lg p-6 shadow-md mb-6">
-    <div class="grid grid-cols-5 gap-4">
+            <main class="flex-1 flex flex-col overflow-hidden">
 
-        <div>
-            <label class="block text-sm mb-2 text-gray-700">Subject</label>
-            <select class="w-full px-3 py-2 border rounded-lg">
-                <option>English</option>
-                <option>Mathematics</option>
-                <option>Science</option>
-                <option>Filipino</option>
-            </select>
+                {{-- Document Toolbar --}}
+                <div class="bg-white border-b border-gray-200 px-6 py-3">
+                    <div class="flex items-center justify-between mb-3">
+                        <input type="text" x-model="documentTitle"
+                            class="text-lg px-2 py-1 border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
+                            style="color: #111827">
+
+                        <div class="flex items-center space-x-2 text-sm text-gray-600">
+                            <template x-if="isSaving">
+                                <span>Saving...</span>
+                            </template>
+
+                            <template x-if="lastSaved && !isSaving">
+                                <span class="flex items-center">
+                                    <i data-lucide="check" class="w-4 h-4 mr-1 text-green-600"></i>
+                                    Saved <span x-text="lastSaved"></span>
+                                </span>
+                            </template>
+                        </div>
+                    </div>
+
+                    {{-- Formatting Toolbar --}}
+                    <div class="flex items-center space-x-1 flex-wrap gap-y-2">
+
+                        <div class="flex items-center space-x-1 pr-3 border-r border-gray-300">
+                            <button @click="formatText('undo')" class="p-2 hover:bg-gray-100 rounded transition-colors"
+                                title="Undo">
+                                <i data-lucide="undo" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+                            <button @click="formatText('redo')" class="p-2 hover:bg-gray-100 rounded transition-colors"
+                                title="Redo">
+                                <i data-lucide="redo" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center space-x-1 pr-3 border-r border-gray-300">
+                            <button @click="toggleFormat('bold')"
+                                :class="isActive('bold') ?
+                                    'bg-blue-100 text-blue-700 border border-blue-300' :
+                                    'hover:bg-gray-100 text-gray-700'"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Bold">
+                                <i data-lucide="bold" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+                            <button @click="toggleFormat('italic')"
+                                :class="isActive('italic') ?
+                                    'bg-blue-100 text-blue-700 border border-blue-300' :
+                                    'hover:bg-gray-100 text-gray-700'"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Italic">
+                                <i data-lucide="italic" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+                            <button @click="toggleFormat('underline')"
+                                :class="isActive('underline') ?
+                                    'bg-blue-100 text-blue-700 border border-blue-300' :
+                                    'hover:bg-gray-100 text-gray-700'"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Underline">
+                                <i data-lucide="underline" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+                        </div>
+
+                        {{-- Font Size --}}
+                        <div class="relative pr-3 border-r border-gray-300 font-size-menu">
+                            <button @click="showFontSizeMenu = !showFontSizeMenu; showTemplateMenu = false"
+                                class="flex items-center space-x-1 px-3 py-2 hover:bg-gray-100 rounded transition-colors">
+                                <span class="text-sm text-gray-700" x-text="currentFontSize"></span>
+                                <i data-lucide="chevron-down" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+
+                            <div x-show="showFontSizeMenu" @click.outside="showFontSizeMenu = false"
+                                class="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[100px]">
+                                <div class="p-1 max-h-64 overflow-y-auto">
+                                    <template x-for="size in fontSizes" :key="size">
+                                        <button @click="changeFontSize(size)"
+                                            class="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 rounded transition-colors"
+                                            :class="currentFontSize === size ? 'bg-blue-100 text-blue-700' : 'text-gray-700'"
+                                            x-text="size"></button>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center space-x-1 pr-3 border-r border-gray-300">
+                            <button @click="toggleFormat('justifyLeft')"
+                                :class="isActive('justifyLeft') ?
+                                    'bg-blue-100 text-blue-700 border border-blue-300' :
+                                    'hover:bg-gray-100 text-gray-700'"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Align Left">
+                                <i data-lucide="align-left" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+                            <button @click="toggleFormat('justifyCenter')"
+                                :class="isActive('justifyCenter') ?
+                                    'bg-blue-100 text-blue-700 border border-blue-300' :
+                                    'hover:bg-gray-100 text-gray-700'"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Align Center">
+                                <i data-lucide="align-center" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+                            <button @click="toggleFormat('justifyRight')"
+                                :class="isActive('justifyRight') ?
+                                    'bg-blue-100 text-blue-700 border border-blue-300' :
+                                    'hover:bg-gray-100 text-gray-700'"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Align Right">
+                                <i data-lucide="align-right" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+                            <button @click="toggleFormat('justifyFull')"
+                                :class="isActive('justifyFull') ?
+                                    'bg-blue-100 text-blue-700 border border-blue-300' :
+                                    'hover:bg-gray-100 text-gray-700'"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Justify">
+                                <i data-lucide="align-justify" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center space-x-1 pr-3 border-r border-gray-300">
+                            <button @click="toggleFormat('insertUnorderedList')"
+                                :class="isActive('insertUnorderedList') ?
+                                    'bg-blue-100 text-blue-700 border border-blue-300' :
+                                    'hover:bg-gray-100 text-gray-700'"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Bullet List">
+                                <i data-lucide="list" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+                            <button @click="toggleFormat('insertOrderedList')"
+                                :class="isActive('insertOrderedList') ?
+                                    'bg-blue-100 text-blue-700 border border-blue-300' :
+                                    'hover:bg-gray-100 text-gray-700'"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Numbered List">
+                                <i data-lucide="list-ordered" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+                        </div>
+
+                        {{-- AI Assist --}}
+                        <div class="relative template-menu">
+                            <button @click="showTemplateMenu = !showTemplateMenu; showFontSizeMenu = false"
+                                class="flex items-center space-x-2 px-3 py-2 hover:bg-gray-100 rounded transition-colors">
+                                <i data-lucide="sparkles" class="w-4 h-4" style="color: #2563EB"></i>
+                                <span class="text-sm text-gray-700">AI Assist</span>
+                            </button>
+
+                            <div x-show="showTemplateMenu" @click.outside="showTemplateMenu = false"
+                                class="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[200px]">
+                                <div class="p-2">
+                                    <div class="px-3 py-2 text-xs text-gray-500 border-b border-gray-200 mb-2">AI
+                                        Suggestions</div>
+
+                                    <button @click="handleAISuggest('objectives')"
+                                        class="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-blue-50 rounded">Generate
+                                        Objectives</button>
+                                    <button @click="handleAISuggest('activities')"
+                                        class="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-blue-50 rounded">Suggest
+                                        Activities</button>
+                                    <button @click="handleAISuggest('assessment')"
+                                        class="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-blue-50 rounded">Create
+                                        Assessment</button>
+                                    <button @click="handleAISuggest('resources')"
+                                        class="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-blue-50 rounded">Recommend
+                                        Resources</button>
+
+                                    <div class="px-3 py-2 text-xs text-gray-500 border-t border-gray-200 mt-2">Templates
+                                    </div>
+
+                                    <button @click="loadTemplate('basic')"
+                                        class="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-blue-50 rounded">Basic
+                                        Lesson Plan</button>
+                                    <button @click="loadTemplate('detailed')"
+                                        class="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-blue-50 rounded">Detailed
+                                        Lesson Plan</button>
+                                    <button @click="loadTemplate('weekly')"
+                                        class="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-blue-50 rounded">Weekly
+                                        Learning Plan</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Document Editor Area --}}
+                <div class="flex-1 overflow-y-auto p-8" style="background-color: #F5F5F5">
+                    <div class="max-w-4xl mx-auto">
+                        <div x-ref="editor" contenteditable="true"@mouseup="saveSelection()" @keyup="saveSelection()"
+                            @input="saveSelection()"
+                            class="bg-white min-h-[297mm] p-16 shadow-lg rounded-lg focus:outline-none"
+                            style="font-size: 11pt; line-height: 1.6; font-family: Arial, sans-serif; color: #111827">
+                            <h1>Untitled Lesson Plan</h1>
+                            <p>Click here to start writing your lesson plan. Use the toolbar above to format your text.</p>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Bottom Action Bar --}}
+                <div class="bg-white border-t border-gray-200 px-8 py-4 shadow-lg">
+                    <div class="flex items-center justify-between max-w-7xl mx-auto">
+                        <div class="flex items-center space-x-2 text-sm text-gray-600">
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                            <span>Document Editor</span>
+                        </div>
+
+                        <div class="flex items-center space-x-3">
+                            <button @click="handleTemplateUpload()"
+                                class="flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors">
+                                <i data-lucide="upload" class="w-4 h-4"></i>
+                                <span>Upload Template</span>
+                            </button>
+
+                            <button @click="handleSave()"
+                                class="flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                <span>Save</span>
+                            </button>
+
+                            <button @click="handlePrint()"
+                                class="flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors">
+                                <i data-lucide="printer" class="w-4 h-4"></i>
+                                <span>Print</span>
+                            </button>
+
+                            <button @click="handleDownload('pdf')"
+                                class="flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Download PDF</span>
+                            </button>
+
+                            <button @click="handleDownload('docx')"
+                                class="flex items-center space-x-2 px-4 py-2 rounded-lg text-white transition-colors"
+                                style="background-color: #2563EB">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Download Word</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </main>
         </div>
 
-        <div>
-            <label class="block text-sm mb-2 text-gray-700">Grade Level</label>
-            <select class="w-full px-3 py-2 border rounded-lg">
-                <option>Grade 7</option>
-                <option>Grade 8</option>
-                <option>Grade 9</option>
-                <option>Grade 10</option>
-            </select>
-        </div>
+        {{-- AI Suggestion Modal --}}
+        <div x-show="isAIModalOpen"
+            class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] flex flex-col">
+                <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                    <div class="flex items-center space-x-3">
+                        <div class="p-2 rounded-lg" style="background-color: #2563EB15">
+                            <i data-lucide="sparkles" class="w-6 h-6" style="color: #2563EB"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl" style="color: #111827">AI-Generated Content</h3>
+                            <p class="text-sm text-gray-600">Review and insert AI-generated suggestions</p>
+                        </div>
+                    </div>
 
-        <div>
-            <label class="block text-sm mb-2 text-gray-700">Quarter</label>
-            <select class="w-full px-3 py-2 border rounded-lg">
-                <option>Quarter 1</option>
-                <option>Quarter 2</option>
-                <option>Quarter 3</option>
-                <option>Quarter 4</option>
-            </select>
-        </div>
+                    <button @click="isAIModalOpen = false" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                        <i data-lucide="x" class="w-5 h-5 text-gray-600"></i>
+                    </button>
+                </div>
 
-        <div>
-            <label class="block text-sm mb-2 text-gray-700">Date</label>
-            <input type="date" class="w-full px-3 py-2 border rounded-lg">
-        </div>
+                <div class="flex-1 overflow-y-auto p-6">
+                    <template x-if="isGenerating">
+                        <div class="flex flex-col items-center justify-center py-12">
+                            <div class="relative">
+                                <div class="w-16 h-16 border-4 border-blue-200 rounded-full animate-spin"
+                                    style="border-top-color: #2563EB"></div>
+                                <i data-lucide="sparkles"
+                                    class="w-8 h-8 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+                                    style="color: #2563EB"></i>
+                            </div>
+                            <p class="mt-4 text-gray-600">Generating content...</p>
+                            <p class="text-sm text-gray-500 mt-2">Please wait while AI creates suggestions</p>
+                        </div>
+                    </template>
 
-        <div>
-            <label class="block text-sm mb-2 text-gray-700">Section</label>
-            <select class="w-full px-3 py-2 border rounded-lg">
-                <option>Section A</option>
-                <option>Section B</option>
-                <option>Section C</option>
-            </select>
-        </div>
+                    <template x-if="!isGenerating">
+                        <div>
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                                <div class="flex items-start space-x-2">
+                                    <i data-lucide="sparkles" class="w-5 h-5 mt-0.5" style="color: #2563EB"></i>
+                                    <div class="flex-1">
+                                        <p class="text-sm mb-1" style="color: #1E3A8A">AI-Powered Suggestion</p>
+                                        <p class="text-xs text-gray-700">
+                                            Content generated based on DepEd standards. Review and customize as needed.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
 
-    </div>
-</div>
+                            <div class="bg-white border border-gray-200 rounded-lg p-6">
+                                <div class="prose max-w-none" x-html="aiSuggestion"></div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
 
-<!-- Main Layout -->
-<div class="grid grid-cols-3 gap-6">
+                <div class="flex items-center justify-between p-6 border-t border-gray-200 bg-gray-50">
+                    <button @click="copySuggestion()" :disabled="isGenerating"
+                        class="flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors disabled:opacity-50">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>Copy</span>
+                    </button>
 
-    <!-- LEFT SIDE -->
-    <div class="col-span-2 space-y-6">
+                    <div class="flex items-center space-x-3">
+                        <button @click="isAIModalOpen = false"
+                            class="px-6 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors">
+                            Cancel
+                        </button>
 
-        <!-- Objectives -->
-        <div class="bg-white rounded-lg p-6 shadow-md">
-            <h3 class="text-lg text-gray-900 mb-4">I. Objectives</h3>
-            <textarea class="w-full h-32 px-4 py-3 border rounded-lg"></textarea>
-        </div>
-
-        <!-- Content -->
-        <div class="bg-white rounded-lg p-6 shadow-md">
-            <h3 class="text-lg text-gray-900 mb-4">II. Content</h3>
-            <textarea class="w-full h-32 px-4 py-3 border rounded-lg"></textarea>
-        </div>
-
-        <!-- Resources -->
-        <div class="bg-white rounded-lg p-6 shadow-md">
-            <h3 class="text-lg text-gray-900 mb-4">III. Learning Resources</h3>
-            <textarea class="w-full h-24 px-4 py-3 border rounded-lg"></textarea>
-        </div>
-
-        <!-- Procedures -->
-        <div class="bg-white rounded-lg p-6 shadow-md">
-            <h3 class="text-lg text-gray-900 mb-4">IV. Procedures</h3>
-
-            <div class="mb-4">
-                <label class="block text-sm mb-2 text-gray-700">A. Review</label>
-                <textarea class="w-full h-24 px-4 py-3 border rounded-lg"></textarea>
+                        <button @click="handleInsertAISuggestion()" :disabled="isGenerating"
+                            class="flex items-center space-x-2 px-6 py-2 rounded-lg text-white transition-colors disabled:opacity-50"
+                            style="background-color: #2563EB">
+                            <span>Insert into Document</span>
+                        </button>
+                    </div>
+                </div>
             </div>
-
-            <div class="mb-4">
-                <label class="block text-sm mb-2 text-gray-700">B. Activity</label>
-                <textarea class="w-full h-32 px-4 py-3 border rounded-lg"></textarea>
-            </div>
-
-            <div>
-                <label class="block text-sm mb-2 text-gray-700">C. Analysis</label>
-                <textarea class="w-full h-24 px-4 py-3 border rounded-lg"></textarea>
-            </div>
-        </div>
-
-        <!-- Reflection -->
-        <div class="bg-white rounded-lg p-6 shadow-md">
-            <h3 class="text-lg text-gray-900 mb-4">V. Reflection</h3>
-            <textarea class="w-full h-32 px-4 py-3 border rounded-lg"></textarea>
-        </div>
-
-    </div>
-
-    <!-- RIGHT SIDE -->
-    <div class="space-y-6">
-        <div class="bg-white rounded-lg p-6 shadow-md">
-            <h3 class="text-lg text-gray-900 mb-4">AI Suggestions</h3>
-
-            <div class="text-sm text-gray-600 space-y-2">
-                <p>• Analyze text structures</p>
-                <p>• Apply critical thinking</p>
-                <p>• Demonstrate understanding</p>
-            </div>
         </div>
     </div>
 
-</div>
+    <script>
+    function lessonBuilder() {
+        return {
+            documentTitle: 'Untitled Lesson Plan',
+            lastSaved: null,
+            isSaving: false,
+            isAIModalOpen: false,
+            aiSuggestion: '',
+            isGenerating: false,
+            showTemplateMenu: false,
+            showFontSizeMenu: false,
+            currentFontSize: '11pt',
+            savedRange: null,
+            activeFormats: [],
+            fontSizes: ['8pt', '10pt', '11pt', '12pt', '14pt', '16pt', '18pt', '20pt', '24pt', '28pt', '32pt'],
 
-<!-- Bottom Actions -->
-<div class="fixed bottom-0 left-64 right-0 bg-white border-t px-8 py-4 shadow-lg">
-    <div class="flex justify-end space-x-4">
+            init() {
+                setInterval(() => {
+                    this.handleSave();
+                }, 30000);
 
-        <button class="px-6 py-2 border rounded-lg">
-            Save Draft
-        </button>
+                this.$nextTick(() => {
+                    lucide.createIcons();
+                });
 
-        <button class="px-6 py-2 border rounded-lg">
-            Download PDF
-        </button>
+                document.addEventListener('selectionchange', () => {
+                    this.saveSelection();
+                    this.updateActiveFormats();
+                });
+            },
 
-        <button class="px-6 py-2 bg-blue-600 text-white rounded-lg">
-            Submit for Approval
-        </button>
+            focusEditor() {
+                this.$refs.editor.focus();
+            },
 
-    </div>
-</div>
+            cleanEditorContent() {
+                this.$refs.editor.innerHTML = this.$refs.editor.innerHTML.replace(/\u200B/g, '');
+            },
 
-<div class="h-20"></div>
+            saveSelection() {
+                const selection = window.getSelection();
 
+                if (
+                    selection.rangeCount > 0 &&
+                    this.$refs.editor &&
+                    this.$refs.editor.contains(selection.anchorNode)
+                ) {
+                    this.savedRange = selection.getRangeAt(0).cloneRange();
+                }
+            },
+
+            restoreSelection() {
+                if (!this.savedRange) return;
+
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(this.savedRange);
+            },
+
+            toggleFormat(command, value = null) {
+                this.focusEditor();
+                this.restoreSelection();
+
+                document.execCommand(command, false, value);
+
+                this.saveSelection();
+                this.updateActiveFormats();
+            },
+
+            isActive(command) {
+                return this.activeFormats.includes(command);
+            },
+
+            updateActiveFormats() {
+                const formats = [
+                    'bold',
+                    'italic',
+                    'underline',
+                    'justifyLeft',
+                    'justifyCenter',
+                    'justifyRight',
+                    'justifyFull',
+                    'insertUnorderedList',
+                    'insertOrderedList'
+                ];
+
+                this.activeFormats = formats.filter(format =>
+                    document.queryCommandState(format)
+                );
+            },
+
+            formatText(command, value = null) {
+                this.focusEditor();
+                this.restoreSelection();
+
+                document.execCommand(command, false, value);
+
+                this.saveSelection();
+                this.updateActiveFormats();
+            },
+
+            changeFontSize(size) {
+                this.focusEditor();
+                this.restoreSelection();
+
+                const selection = window.getSelection();
+
+                this.currentFontSize = size;
+                this.showFontSizeMenu = false;
+
+                if (!selection.rangeCount) return;
+
+                const range = selection.getRangeAt(0);
+
+                if (range.collapsed) {
+                    const span = document.createElement('span');
+
+                    span.style.fontSize = size;
+                    span.appendChild(document.createTextNode('\u200B'));
+
+                    range.insertNode(span);
+
+                    const newRange = document.createRange();
+                    newRange.setStart(span.firstChild, 1);
+                    newRange.setEnd(span.firstChild, 1);
+
+                    selection.removeAllRanges();
+                    selection.addRange(newRange);
+
+                    this.savedRange = newRange.cloneRange();
+
+                    return;
+                }
+
+                const span = document.createElement('span');
+                span.style.fontSize = size;
+
+                try {
+                    range.surroundContents(span);
+                } catch (e) {
+                    const fragment = range.extractContents();
+                    span.appendChild(fragment);
+                    range.insertNode(span);
+                }
+
+                selection.removeAllRanges();
+
+                const newRange = document.createRange();
+                newRange.setStartAfter(span);
+                newRange.setEndAfter(span);
+
+                selection.addRange(newRange);
+
+                this.savedRange = newRange.cloneRange();
+
+                this.updateActiveFormats();
+            },
+
+            handleSave() {
+                this.cleanEditorContent();
+
+                this.isSaving = true;
+
+                setTimeout(() => {
+                    this.lastSaved = new Date().toLocaleTimeString();
+                    this.isSaving = false;
+                }, 500);
+            },
+
+            handleTemplateUpload() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.docx,.doc,.txt';
+                input.click();
+            },
+
+            handleDownload(format) {
+                console.log(`Downloading as ${format}`);
+            },
+
+            handlePrint() {
+                window.print();
+            },
+
+            loadTemplate(type) {
+                const templates = {
+                    basic: `<h1>Daily Lesson Log</h1><p><strong>Teacher:</strong> [Your Name]</p><p><strong>Learning Area:</strong> [Subject]</p><p><strong>Grade Level:</strong> [Grade]</p><p><strong>Date:</strong> [Date]</p><br><h2>I. Learning Competency</h2><p>[Enter the learning competency with MELC code]</p><br><h2>II. Learning Objectives</h2><ul><li><strong>Cognitive:</strong> [Knowledge objectives]</li><li><strong>Psychomotor:</strong> [Skill objectives]</li><li><strong>Affective:</strong> [Attitude objectives]</li></ul>`,
+
+                    detailed: `<h1>Detailed Lesson Plan</h1><p><strong>Learning Area:</strong> [Subject]</p><p><strong>Grade Level:</strong> [Grade]</p><hr><h2>I. Objectives</h2><ol><li>[Objective 1]</li><li>[Objective 2]</li><li>[Objective 3]</li></ol>`,
+
+                    weekly: `<h1>Weekly Learning Plan</h1><p><strong>Week:</strong> [Week Number]</p><p><strong>Learning Area:</strong> [Subject]</p><hr><h2>Monday - Session 1</h2><p>[Daily objective]</p>`
+                };
+
+                this.$refs.editor.innerHTML = templates[type];
+                this.showTemplateMenu = false;
+            },
+
+            handleAISuggest(type) {
+                this.isGenerating = true;
+                this.isAIModalOpen = true;
+                this.showTemplateMenu = false;
+
+                setTimeout(() => {
+                    this.aiSuggestion = this.getAISuggestion(type);
+                    this.isGenerating = false;
+                }, 1500);
+            },
+
+            getAISuggestion(type) {
+                const suggestions = {
+                    objectives: `<strong>Suggested Learning Objectives:</strong><br><br>• Define the topic<br>• Explain the main concept<br>• Apply the lesson in real-life situations`,
+                    activities: `<strong>Suggested Learning Activities:</strong><br><br>• Group activity<br>• Class discussion<br>• Short reflection`,
+                    assessment: `<strong>Suggested Assessment Strategies:</strong><br><br>• Quiz<br>• Exit ticket<br>• Performance task`,
+                    resources: `<strong>Suggested Learning Resources:</strong><br><br>• DepEd module<br>• Textbook<br>• PowerPoint`
+                };
+
+                return suggestions[type] ?? '';
+            },
+
+            handleInsertAISuggestion() {
+                this.$refs.editor.innerHTML += '<br>' + this.aiSuggestion;
+                this.isAIModalOpen = false;
+            },
+
+            copySuggestion() {
+                navigator.clipboard.writeText(this.aiSuggestion.replace(/<[^>]*>/g, ''));
+            }
+        };
+    }
+</script>
 @endsection

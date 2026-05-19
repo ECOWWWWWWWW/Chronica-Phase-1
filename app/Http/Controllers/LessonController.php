@@ -45,5 +45,8 @@ class LessonController extends Controller
     public function settings(){
         return view('teacher.settings');
     }
+    public function approvalQueue(){
+        return view('head.approvalqueue');
+    }
 
 }

@@ -44,7 +44,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
 Route::middleware(['auth', 'school_head'])->group(function () {
 
     Route::get('/head/dashboard', [AdminController::class, 'head'])->name('dashboard');
-    Route::get('/school-head/settings', [ProfileController::class, 'headSettings'])->name('dashboard');
+    Route::get('/head/queue', [LessonController::class, 'approvalQueue'])->name('queue');
+    Route::get('/head/settings', [ProfileController::class, 'headSettings'])->name('dashboard');
 });
 
 require __DIR__.'/auth.php';

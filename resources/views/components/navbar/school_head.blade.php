@@ -4,7 +4,7 @@
     $user = auth()->user();
     $role = strtolower($user->role ?? 'user');
 
-    $roleLabel = ucfirst(str_replace('-', ' ', $role));
+    $roleLabel = ucfirst(str_replace('_', ' ', $role));
 
     // Generate initials safely
     $initials = collect(explode(' ', $user->lname ?? 'U'))

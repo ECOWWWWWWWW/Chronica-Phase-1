@@ -1,5 +1,7 @@
 @extends('layouts.app')
 
+@section('fullwidth', true)
+
 @section('content')
     <div x-data="lessonBuilder()" class="flex h-full min-h-0 overflow-hidden" style="background-color: #F5F5F5">
 
@@ -182,8 +184,8 @@
                 </div>
 
                 {{-- Document Editor Area --}}
-                <div class="flex-1 min-h-0 overflow-y-auto p-8" style="background-color: #F5F5F5">
-                    <div class="max-w-4xl mx-auto">
+                <div class="flex-1 min-h-0 overflow-y-auto" style="background-color: #F5F5F5">
+                    <div class="max-w-4xl mx-auto py-8">
                         <div x-ref="editor"
                             class="lesson-editor bg-white min-h-[297mm] p-16 shadow-lg rounded-lg focus:outline-none"
                             style="font-size: 11pt; line-height: 1.6; font-family: Arial, sans-serif; color: #111827">

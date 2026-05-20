@@ -3,7 +3,7 @@ import './bootstrap';
 import Alpine from 'alpinejs';
 import { createIcons, icons } from 'lucide';
 
-import { Editor, Extension } from '@tiptap/core';
+import { Editor, Extension, Node, mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import TextAlign from '@tiptap/extension-text-align';
@@ -61,6 +61,58 @@ const FontSize = Extension.create({
     },
 });
 
+const PageBreak = Node.create({
+    name: 'pageBreak',
+
+    group: 'block',
+
+    atom: true,
+
+    selectable: true,
+
+    parseHTML() {
+        return [
+            {
+                tag: 'div[data-page-break]',
+            },
+        ];
+    },
+
+    renderHTML({ HTMLAttributes }) {
+        return [
+            'div',
+            mergeAttributes(HTMLAttributes, {
+                'data-page-break': 'true',
+                class: 'page-break',
+            }),
+            ['span', {}, 'Page break'],
+        ];
+    },
+
+    addCommands() {
+        return {
+            insertPageBreak:
+                () =>
+                ({ commands }) => {
+                    return commands.insertContent([
+                        {
+                            type: this.name,
+                        },
+                        {
+                            type: 'paragraph',
+                        },
+                    ]);
+                },
+        };
+    },
+
+    addKeyboardShortcuts() {
+        return {
+            'Mod-Enter': () => this.editor.commands.insertPageBreak(),
+        };
+    },
+});
+
 window.ChronicaEditor = {
     Editor,
     StarterKit,
@@ -68,6 +120,7 @@ window.ChronicaEditor = {
     TextAlign,
     TextStyle,
     FontSize,
+    PageBreak,
 
     Table,
     TableRow,

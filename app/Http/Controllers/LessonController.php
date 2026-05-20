@@ -142,7 +142,20 @@ class LessonController extends Controller
 
         $cleanContent = $this->prepareHtmlForWord($content);
 
-        Html::addHtml($section, $cleanContent, false, false);
+        $parts = preg_split(
+            '/<div[^>]*data-page-break=["\']true["\'][^>]*>.*?<\/div>/is',
+            $cleanContent
+        );
+
+        foreach ($parts as $index => $part) {
+            if ($index > 0) {
+                $section->addPageBreak();
+            }
+
+            if (trim(strip_tags($part)) !== '') {
+                Html::addHtml($section, $part, false, false);
+            }
+        }
 
         $tempPath = storage_path('app/temp-' . uniqid() . '.docx');
 

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html>
+
 <head>
     <meta charset="utf-8">
     <title>{{ $title }}</title>
@@ -76,9 +77,27 @@
         u {
             text-decoration: underline;
         }
+
+        .page-break,
+        div[data-page-break] {
+            display: block;
+            height: 0;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            page-break-after: always;
+            break-after: page;
+        }
+
+        .page-break span,
+        div[data-page-break] span {
+            display: none;
+        }
     </style>
 </head>
+
 <body>
     {!! $content !!}
 </body>
+
 </html>

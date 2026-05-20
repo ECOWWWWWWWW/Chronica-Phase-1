@@ -484,6 +484,25 @@
             cursor: col-resize;
         }
 
+        .lesson-editor .ProseMirror .page-break {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 36px;
+            margin: 24px 0;
+            border-top: 2px dashed #9ca3af;
+            color: #6b7280;
+            font-size: 12px;
+            user-select: none;
+        }
+
+        .lesson-editor .ProseMirror .page-break span {
+            background: white;
+            padding: 0 12px;
+            transform: translateY(-50%);
+        }
+
         @media print {
             @page {
                 size: A4 portrait;
@@ -578,6 +597,20 @@
                 box-shadow: none !important;
                 border-radius: 0 !important;
             }
+
+            .lesson-editor .ProseMirror .page-break {
+                display: block !important;
+                height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                page-break-after: always !important;
+                break-after: page !important;
+            }
+
+            .lesson-editor .ProseMirror .page-break span {
+                display: none !important;
+            }
         }
 
         .document-workspace {
@@ -650,6 +683,7 @@
                         TextAlign,
                         TextStyle,
                         FontSize,
+                        PageBreak,
                         Table,
                         TableRow,
                         TableCell,
@@ -676,6 +710,7 @@
 
                             TextStyle,
                             FontSize,
+                            PageBreak,
 
                             Table.configure({
                                 resizable: true,
@@ -910,6 +945,17 @@
                         .deleteTable()
                         .run();
                 },
+
+                insertPageBreak() {
+                    if (!window.editor) return;
+
+                    window.editor
+                        .chain()
+                        .focus()
+                        .insertPageBreak()
+                        .run();
+                },
+
                 async handleSave() {
                     if (!window.editor) return;
 

@@ -24,6 +24,8 @@ Route::middleware(['auth', 'teacher'])->group(function () {
     Route::get('/lesson/{lesson}/edit', [LessonController::class, 'edit'])->name('lesson.edit');
     Route::patch('/lesson/{lesson}', [LessonController::class, 'update'])->name('lesson.update');
 
+    Route::post('/lesson/download-pdf', [LessonController::class, 'downloadPdf'])
+    ->name('lesson.download-pdf');
 
     Route::get('/notifications', [LessonController::class, 'notifications'])->name('notifications.index');
     Route::get('/settings', [LessonController::class, 'settings'])->name('settings');

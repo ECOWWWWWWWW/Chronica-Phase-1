@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use ZipArchive;
 use App\Models\Lesson;
 use Illuminate\Support\Facades\Auth;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class LessonController extends Controller
 {
@@ -78,6 +79,32 @@ class LessonController extends Controller
         ]);
     }
 
+    public function downloadPdf(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'content' => ['required', 'string'],
+        ]);
+
+        $title = $validated['title'];
+        $content = $validated['content'];
+
+        $safeFileName = str($title)
+            ->replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], '')
+            ->slug('-')
+            ->value();
+
+        if (!$safeFileName) {
+            $safeFileName = 'lesson-plan';
+        }
+
+        $pdf = Pdf::loadView('teacher.pdf.lesson-plan', [
+            'title' => $title,
+            'content' => $content,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download($safeFileName . '.pdf');
+    }
 
     public function index()
     {

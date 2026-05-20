@@ -9,7 +9,8 @@
         content: @js($lesson?->content),
         storeUrl: @js(route('lesson.store')),
         updateUrl: @js($lesson ? route('lesson.update', $lesson) : null),
-        templateUploadUrl: @js(route('lesson.template-upload'))
+        templateUploadUrl: @js(route('lesson.template-upload')),
+        downloadPdfUrl: @js(route('lesson.download-pdf'))
     })" class="flex h-full min-h-0 overflow-hidden" style="background-color: #F5F5F5">
 
         <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
@@ -572,6 +573,7 @@
                 storeUrl: initialData.storeUrl,
                 updateUrl: initialData.updateUrl,
                 documentTitle: initialData.title ?? 'Untitled Lesson Plan',
+                downloadPdfUrl: initialData.downloadPdfUrl,
                 initialContent: initialData.content ?? null,
                 templateUploadUrl: initialData.templateUploadUrl,
 
@@ -940,8 +942,45 @@
                     input.click();
                 },
 
-                handleDownload(format) {
-                    console.log(`Downloading as ${format}`);
+                async handleDownload(format) {
+                    if (format === 'pdf') {
+                        if (!window.editor) return;
+
+                        try {
+                            const response = await axios.post(
+                                this.downloadPdfUrl, {
+                                    title: this.documentTitle || 'Untitled Lesson Plan',
+                                    content: window.editor.getHTML(),
+                                }, {
+                                    responseType: 'blob',
+                                }
+                            );
+
+                            const blob = new Blob([response.data], {
+                                type: 'application/pdf',
+                            });
+
+                            const url = window.URL.createObjectURL(blob);
+                            const link = document.createElement('a');
+
+                            link.href = url;
+                            link.download = `${this.documentTitle || 'lesson-plan'}.pdf`;
+                            document.body.appendChild(link);
+                            link.click();
+
+                            link.remove();
+                            window.URL.revokeObjectURL(url);
+                        } catch (error) {
+                            console.error('PDF download failed:', error);
+                            alert('Failed to download PDF. Please check the console.');
+                        }
+
+                        return;
+                    }
+
+                    if (format === 'docx') {
+                        alert('Download Word is not implemented yet.');
+                    }
                 },
 
                 handlePrint() {

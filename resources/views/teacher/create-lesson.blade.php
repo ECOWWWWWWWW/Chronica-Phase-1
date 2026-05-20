@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div x-data="lessonBuilder()" x-init="init()" class="flex h-screen" style="background-color: #F5F5F5">
+    <div x-data="lessonBuilder()" class="flex h-screen" style="background-color: #F5F5F5">
 
         <div class="flex-1 flex flex-col overflow-hidden">
 
@@ -32,32 +32,32 @@
                     <div class="flex items-center space-x-1 flex-wrap gap-y-2">
 
                         <div class="flex items-center space-x-1 pr-3 border-r border-gray-300">
-                            <button @click="formatText('undo')" class="p-2 hover:bg-gray-100 rounded transition-colors"
+                            <button type="button" @mousedown.prevent="formatText('undo')" class="p-2 hover:bg-gray-100 rounded transition-colors"
                                 title="Undo">
                                 <i data-lucide="undo" class="w-4 h-4 text-gray-700"></i>
                             </button>
-                            <button @click="formatText('redo')" class="p-2 hover:bg-gray-100 rounded transition-colors"
+                            <button type="button" @mousedown.prevent="formatText('redo')" class="p-2 hover:bg-gray-100 rounded transition-colors"
                                 title="Redo">
                                 <i data-lucide="redo" class="w-4 h-4 text-gray-700"></i>
                             </button>
                         </div>
 
                         <div class="flex items-center space-x-1 pr-3 border-r border-gray-300">
-                            <button @click="toggleFormat('bold')"
+                            <button type="button" @mousedown.prevent="toggleFormat('bold')"
                                 :class="isActive('bold') ?
                                     'bg-blue-100 text-blue-700 border border-blue-300' :
                                     'hover:bg-gray-100 text-gray-700'"
                                 class="p-2 hover:bg-gray-100 rounded transition-colors" title="Bold">
                                 <i data-lucide="bold" class="w-4 h-4 text-gray-700"></i>
                             </button>
-                            <button @click="toggleFormat('italic')"
+                            <button type="button" @mousedown.prevent="toggleFormat('italic')"
                                 :class="isActive('italic') ?
                                     'bg-blue-100 text-blue-700 border border-blue-300' :
                                     'hover:bg-gray-100 text-gray-700'"
                                 class="p-2 hover:bg-gray-100 rounded transition-colors" title="Italic">
                                 <i data-lucide="italic" class="w-4 h-4 text-gray-700"></i>
                             </button>
-                            <button @click="toggleFormat('underline')"
+                            <button type="button" @mousedown.prevent="toggleFormat('underline')"
                                 :class="isActive('underline') ?
                                     'bg-blue-100 text-blue-700 border border-blue-300' :
                                     'hover:bg-gray-100 text-gray-700'"
@@ -67,18 +67,19 @@
                         </div>
 
                         {{-- Font Size --}}
-                        <div class="relative pr-3 border-r border-gray-300 font-size-menu">
-                            <button @click="showFontSizeMenu = !showFontSizeMenu; showTemplateMenu = false"
+                        <div class="relative pr-3 border-r border-gray-300 font-size-menu"
+                            @click.outside="showFontSizeMenu = false">
+                            <button type="button" @mousedown.prevent="toggleFontSizeMenu()"
                                 class="flex items-center space-x-1 px-3 py-2 hover:bg-gray-100 rounded transition-colors">
                                 <span class="text-sm text-gray-700" x-text="currentFontSize"></span>
                                 <i data-lucide="chevron-down" class="w-4 h-4 text-gray-700"></i>
                             </button>
 
-                            <div x-show="showFontSizeMenu" @click.outside="showFontSizeMenu = false"
+                            <div x-show="showFontSizeMenu"
                                 class="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[100px]">
                                 <div class="p-1 max-h-64 overflow-y-auto">
                                     <template x-for="size in fontSizes" :key="size">
-                                        <button @click="changeFontSize(size)"
+                                        <button type="button" @mousedown.prevent="changeFontSize(size)"
                                             class="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 rounded transition-colors"
                                             :class="currentFontSize === size ? 'bg-blue-100 text-blue-700' : 'text-gray-700'"
                                             x-text="size"></button>
@@ -88,28 +89,28 @@
                         </div>
 
                         <div class="flex items-center space-x-1 pr-3 border-r border-gray-300">
-                            <button @click="toggleFormat('justifyLeft')"
+                            <button type="button" @mousedown.prevent="toggleFormat('justifyLeft')"
                                 :class="isActive('justifyLeft') ?
                                     'bg-blue-100 text-blue-700 border border-blue-300' :
                                     'hover:bg-gray-100 text-gray-700'"
                                 class="p-2 hover:bg-gray-100 rounded transition-colors" title="Align Left">
                                 <i data-lucide="align-left" class="w-4 h-4 text-gray-700"></i>
                             </button>
-                            <button @click="toggleFormat('justifyCenter')"
+                            <button type="button" @mousedown.prevent="toggleFormat('justifyCenter')"
                                 :class="isActive('justifyCenter') ?
                                     'bg-blue-100 text-blue-700 border border-blue-300' :
                                     'hover:bg-gray-100 text-gray-700'"
                                 class="p-2 hover:bg-gray-100 rounded transition-colors" title="Align Center">
                                 <i data-lucide="align-center" class="w-4 h-4 text-gray-700"></i>
                             </button>
-                            <button @click="toggleFormat('justifyRight')"
+                            <button type="button" @mousedown.prevent="toggleFormat('justifyRight')"
                                 :class="isActive('justifyRight') ?
                                     'bg-blue-100 text-blue-700 border border-blue-300' :
                                     'hover:bg-gray-100 text-gray-700'"
                                 class="p-2 hover:bg-gray-100 rounded transition-colors" title="Align Right">
                                 <i data-lucide="align-right" class="w-4 h-4 text-gray-700"></i>
                             </button>
-                            <button @click="toggleFormat('justifyFull')"
+                            <button type="button" @mousedown.prevent="toggleFormat('justifyFull')"
                                 :class="isActive('justifyFull') ?
                                     'bg-blue-100 text-blue-700 border border-blue-300' :
                                     'hover:bg-gray-100 text-gray-700'"
@@ -119,14 +120,14 @@
                         </div>
 
                         <div class="flex items-center space-x-1 pr-3 border-r border-gray-300">
-                            <button @click="toggleFormat('insertUnorderedList')"
+                            <button type="button" @mousedown.prevent="toggleFormat('insertUnorderedList')"
                                 :class="isActive('insertUnorderedList') ?
                                     'bg-blue-100 text-blue-700 border border-blue-300' :
                                     'hover:bg-gray-100 text-gray-700'"
                                 class="p-2 hover:bg-gray-100 rounded transition-colors" title="Bullet List">
                                 <i data-lucide="list" class="w-4 h-4 text-gray-700"></i>
                             </button>
-                            <button @click="toggleFormat('insertOrderedList')"
+                            <button type="button" @mousedown.prevent="toggleFormat('insertOrderedList')"
                                 :class="isActive('insertOrderedList') ?
                                     'bg-blue-100 text-blue-700 border border-blue-300' :
                                     'hover:bg-gray-100 text-gray-700'"
@@ -183,9 +184,9 @@
                 {{-- Document Editor Area --}}
                 <div class="flex-1 overflow-y-auto p-8" style="background-color: #F5F5F5">
                     <div class="max-w-4xl mx-auto">
-                        <div x-ref="editor" contenteditable="true"@mouseup="saveSelection()" @keyup="saveSelection()"
-                            @input="saveSelection()"
-                            class="bg-white min-h-[297mm] p-16 shadow-lg rounded-lg focus:outline-none"
+                        <div x-ref="editor" contenteditable="true" @mouseup="saveSelection()" @keyup="saveSelection()"
+                            @keydown="handleEditorKeydown($event)" @input="saveSelection()"
+                            class="lesson-editor bg-white min-h-[297mm] p-16 shadow-lg rounded-lg focus:outline-none"
                             style="font-size: 11pt; line-height: 1.6; font-family: Arial, sans-serif; color: #111827">
                             <h1>Untitled Lesson Plan</h1>
                             <p>Click here to start writing your lesson plan. Use the toolbar above to format your text.</p>
@@ -318,6 +319,44 @@
         </div>
     </div>
 
+    <style>
+        .lesson-editor ul,
+        .lesson-editor ol {
+            margin: 0.5rem 0 0.5rem 1.5rem;
+            padding-left: 1.5rem;
+        }
+
+        .lesson-editor ul {
+            list-style: disc;
+        }
+
+        .lesson-editor ul ul {
+            list-style: circle;
+        }
+
+        .lesson-editor ul ul ul {
+            list-style: square;
+        }
+
+        .lesson-editor ol {
+            list-style: decimal;
+        }
+
+        .lesson-editor ol ol {
+            list-style: lower-alpha;
+        }
+
+        .lesson-editor ol ol ol {
+            list-style: lower-roman;
+        }
+
+        .lesson-editor li {
+            display: list-item;
+            margin: 0.2rem 0;
+            padding-left: 0.25rem;
+        }
+    </style>
+
     <script>
     function lessonBuilder() {
         return {
@@ -350,7 +389,7 @@
             },
 
             focusEditor() {
-                this.$refs.editor.focus();
+                this.$refs.editor.focus({ preventScroll: true });
             },
 
             cleanEditorContent() {
@@ -363,7 +402,7 @@
                 if (
                     selection.rangeCount > 0 &&
                     this.$refs.editor &&
-                    this.$refs.editor.contains(selection.anchorNode)
+                    this.$refs.editor.contains(selection.getRangeAt(0).commonAncestorContainer)
                 ) {
                     this.savedRange = selection.getRangeAt(0).cloneRange();
                 }
@@ -381,10 +420,57 @@
                 this.focusEditor();
                 this.restoreSelection();
 
+                document.execCommand('styleWithCSS', false, true);
                 document.execCommand(command, false, value);
 
                 this.saveSelection();
                 this.updateActiveFormats();
+            },
+
+            toggleFontSizeMenu() {
+                this.showFontSizeMenu = !this.showFontSizeMenu;
+                this.showTemplateMenu = false;
+                this.saveSelection();
+            },
+
+            getCurrentListItem() {
+                const selection = window.getSelection();
+
+                if (!selection.rangeCount || !this.$refs.editor.contains(selection.anchorNode)) {
+                    return null;
+                }
+
+                let node = selection.anchorNode;
+
+                if (node.nodeType === Node.TEXT_NODE) {
+                    node = node.parentElement;
+                }
+
+                return node?.closest?.('li') ?? null;
+            },
+
+            handleEditorKeydown(event) {
+                const listItem = this.getCurrentListItem();
+
+                if (event.key === 'Tab' && listItem) {
+                    event.preventDefault();
+                    document.execCommand(event.shiftKey ? 'outdent' : 'indent');
+                    this.saveSelection();
+                    this.updateActiveFormats();
+                    return;
+                }
+
+                if (event.key === 'Enter' && listItem && listItem.textContent.trim() === '') {
+                    event.preventDefault();
+                    document.execCommand('outdent');
+
+                    if (this.getCurrentListItem()) {
+                        document.execCommand('insertParagraph');
+                    }
+
+                    this.saveSelection();
+                    this.updateActiveFormats();
+                }
             },
 
             isActive(command) {
@@ -413,6 +499,7 @@
                 this.focusEditor();
                 this.restoreSelection();
 
+                document.execCommand('styleWithCSS', false, true);
                 document.execCommand(command, false, value);
 
                 this.saveSelection();
@@ -420,8 +507,8 @@
             },
 
             changeFontSize(size) {
-                this.focusEditor();
                 this.restoreSelection();
+                this.focusEditor();
 
                 const selection = window.getSelection();
 
@@ -432,48 +519,18 @@
 
                 const range = selection.getRangeAt(0);
 
-                if (range.collapsed) {
-                    const span = document.createElement('span');
-
-                    span.style.fontSize = size;
-                    span.appendChild(document.createTextNode('\u200B'));
-
-                    range.insertNode(span);
-
-                    const newRange = document.createRange();
-                    newRange.setStart(span.firstChild, 1);
-                    newRange.setEnd(span.firstChild, 1);
-
-                    selection.removeAllRanges();
-                    selection.addRange(newRange);
-
-                    this.savedRange = newRange.cloneRange();
-
-                    return;
-                }
-
-                const span = document.createElement('span');
-                span.style.fontSize = size;
-
-                try {
-                    range.surroundContents(span);
-                } catch (e) {
-                    const fragment = range.extractContents();
-                    span.appendChild(fragment);
-                    range.insertNode(span);
-                }
-
-                selection.removeAllRanges();
-
-                const newRange = document.createRange();
-                newRange.setStartAfter(span);
-                newRange.setEndAfter(span);
-
-                selection.addRange(newRange);
-
-                this.savedRange = newRange.cloneRange();
-
+                document.execCommand('styleWithCSS', false, false);
+                document.execCommand('fontSize', false, '7');
+                this.normalizeFontSizeElements(size);
                 this.updateActiveFormats();
+                this.saveSelection();
+            },
+
+            normalizeFontSizeElements(size) {
+                this.$refs.editor.querySelectorAll('font[size="7"]').forEach(font => {
+                    font.style.fontSize = size;
+                    font.removeAttribute('size');
+                });
             },
 
             handleSave() {

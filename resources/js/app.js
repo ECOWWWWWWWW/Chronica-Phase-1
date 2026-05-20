@@ -9,6 +9,11 @@ import Underline from '@tiptap/extension-underline';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyle } from '@tiptap/extension-text-style';
 
+import { Table } from '@tiptap/extension-table';
+import { TableRow } from '@tiptap/extension-table-row';
+import { TableCell } from '@tiptap/extension-table-cell';
+import { TableHeader } from '@tiptap/extension-table-header';
+
 const FontSize = Extension.create({
     name: 'fontSize',
 
@@ -63,6 +68,11 @@ window.ChronicaEditor = {
     TextAlign,
     TextStyle,
     FontSize,
+
+    Table,
+    TableRow,
+    TableCell,
+    TableHeader,
 };
 
 window.Alpine = Alpine;

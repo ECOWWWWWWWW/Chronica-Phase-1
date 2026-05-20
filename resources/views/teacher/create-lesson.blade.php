@@ -144,6 +144,38 @@
                             </button>
                         </div>
 
+                        <div class="flex items-center space-x-1 pr-3 border-r border-gray-300">
+                            <button type="button" @mousedown.prevent="insertTable()"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Insert Table">
+                                <i data-lucide="table" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+
+                            <button type="button" @mousedown.prevent="addTableRow()"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Add Row">
+                                <i data-lucide="rows-3" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+
+                            <button type="button" @mousedown.prevent="addTableColumn()"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Add Column">
+                                <i data-lucide="columns-3" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+
+                            <button type="button" @mousedown.prevent="deleteTableRow()"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Delete Row">
+                                <i data-lucide="minus" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+
+                            <button type="button" @mousedown.prevent="deleteTableColumn()"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Delete Column">
+                                <i data-lucide="panel-left-close" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+
+                            <button type="button" @mousedown.prevent="deleteTable()"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Delete Table">
+                                <i data-lucide="trash-2" class="w-4 h-4 text-gray-700"></i>
+                            </button>
+                        </div>
+
                         {{-- AI Assist --}}
                         <div class="relative template-menu">
                             <button @click="showTemplateMenu = !showTemplateMenu; showFontSizeMenu = false"
@@ -396,6 +428,57 @@
             margin: 0.2rem 0;
             padding-left: 0.25rem;
         }
+
+        .lesson-editor .ProseMirror table {
+            border-collapse: collapse;
+            table-layout: fixed;
+            width: 100%;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+
+        .lesson-editor .ProseMirror td,
+        .lesson-editor .ProseMirror th {
+            border: 1px solid #9ca3af;
+            box-sizing: border-box;
+            min-width: 1em;
+            padding: 8px;
+            position: relative;
+            vertical-align: top;
+        }
+
+        .lesson-editor .ProseMirror th {
+            background-color: #f3f4f6;
+            font-weight: 600;
+        }
+
+        .lesson-editor .ProseMirror td>*,
+        .lesson-editor .ProseMirror th>* {
+            margin-bottom: 0;
+        }
+
+        .lesson-editor .ProseMirror .selectedCell::after {
+            background: rgba(37, 99, 235, 0.15);
+            content: '';
+            inset: 0;
+            pointer-events: none;
+            position: absolute;
+            z-index: 2;
+        }
+
+        .lesson-editor .ProseMirror .column-resize-handle {
+            background-color: #2563eb;
+            bottom: -2px;
+            pointer-events: none;
+            position: absolute;
+            right: -2px;
+            top: 0;
+            width: 4px;
+        }
+
+        .lesson-editor .ProseMirror.resize-cursor {
+            cursor: col-resize;
+        }
     </style>
 
     <script>
@@ -442,6 +525,10 @@
                         TextAlign,
                         TextStyle,
                         FontSize,
+                        Table,
+                        TableRow,
+                        TableCell,
+                        TableHeader,
                     } = window.ChronicaEditor;
 
                     window.editor = new Editor({
@@ -455,12 +542,22 @@
                                     keepMarks: true,
                                 },
                             }),
+
                             Underline,
+
                             TextAlign.configure({
                                 types: ['heading', 'paragraph'],
                             }),
+
                             TextStyle,
                             FontSize,
+
+                            Table.configure({
+                                resizable: true,
+                            }),
+                            TableRow,
+                            TableHeader,
+                            TableCell,
                         ],
                         content: this.initialContent || this.defaultEditorContent(),
                         editorProps: {
@@ -625,7 +722,69 @@
 
                     return `${closest}pt`;
                 },
+                insertTable() {
+                    if (!window.editor) return;
 
+                    window.editor
+                        .chain()
+                        .focus()
+                        .insertTable({
+                            rows: 3,
+                            cols: 3,
+                            withHeaderRow: true,
+                        })
+                        .run();
+                },
+
+                addTableRow() {
+                    if (!window.editor) return;
+
+                    window.editor
+                        .chain()
+                        .focus()
+                        .addRowAfter()
+                        .run();
+                },
+
+                addTableColumn() {
+                    if (!window.editor) return;
+
+                    window.editor
+                        .chain()
+                        .focus()
+                        .addColumnAfter()
+                        .run();
+                },
+
+                deleteTableRow() {
+                    if (!window.editor) return;
+
+                    window.editor
+                        .chain()
+                        .focus()
+                        .deleteRow()
+                        .run();
+                },
+
+                deleteTableColumn() {
+                    if (!window.editor) return;
+
+                    window.editor
+                        .chain()
+                        .focus()
+                        .deleteColumn()
+                        .run();
+                },
+
+                deleteTable() {
+                    if (!window.editor) return;
+
+                    window.editor
+                        .chain()
+                        .focus()
+                        .deleteTable()
+                        .run();
+                },
                 async handleSave() {
                     if (!window.editor) return;
 

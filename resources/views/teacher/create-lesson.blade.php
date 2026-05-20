@@ -8,7 +8,8 @@
         title: @js($lesson?->title ?? 'Untitled Lesson Plan'),
         content: @js($lesson?->content),
         storeUrl: @js(route('lesson.store')),
-        updateUrl: @js($lesson ? route('lesson.update', $lesson) : null)
+        updateUrl: @js($lesson ? route('lesson.update', $lesson) : null),
+        templateUploadUrl: @js(route('lesson.template-upload'))
     })" class="flex h-full min-h-0 overflow-hidden" style="background-color: #F5F5F5">
 
         <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
@@ -489,6 +490,7 @@
                 updateUrl: initialData.updateUrl,
                 documentTitle: initialData.title ?? 'Untitled Lesson Plan',
                 initialContent: initialData.content ?? null,
+                templateUploadUrl: initialData.templateUploadUrl,
 
                 lastSaved: null,
                 isSaving: false,
@@ -501,6 +503,7 @@
                 currentFontSize: '11pt',
                 activeFormats: [],
                 fontSizes: ['8pt', '10pt', '11pt', '12pt', '14pt', '16pt', '18pt', '20pt', '24pt', '28pt', '32pt'],
+                isUploadingTemplate: false,
 
                 init() {
                     setInterval(() => {
@@ -817,8 +820,40 @@
 
                 handleTemplateUpload() {
                     const input = document.createElement('input');
+
                     input.type = 'file';
-                    input.accept = '.docx,.doc,.txt';
+                    input.accept = '.docx';
+
+                    input.addEventListener('change', async () => {
+                        const file = input.files?.[0];
+
+                        if (!file) return;
+
+                        const formData = new FormData();
+                        formData.append('template', file);
+
+                        this.isUploadingTemplate = true;
+
+                        try {
+                            const response = await axios.post(this.templateUploadUrl, formData, {
+                                headers: {
+                                    'Content-Type': 'multipart/form-data',
+                                },
+                            });
+
+                            window.editor?.commands.setContent(response.data.html || '<p></p>');
+
+                            this.lastSaved = null;
+
+                            alert('Template uploaded successfully.');
+                        } catch (error) {
+                            console.error('Template upload failed:', error);
+                            alert('Failed to upload template. Please check the console.');
+                        } finally {
+                            this.isUploadingTemplate = false;
+                        }
+                    });
+
                     input.click();
                 },
 

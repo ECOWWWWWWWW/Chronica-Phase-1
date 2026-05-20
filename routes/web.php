@@ -15,10 +15,16 @@ Route::middleware(['auth', 'teacher'])->group(function () {
 
     Route::get('/dashboard', [LessonController::class, 'index'])->name('dashboard');
     Route::get('/lesson', [LessonController::class, 'create'])->name('lesson.create-lesson');
+    Route::post('/lesson/template-upload', [LessonController::class, 'uploadTemplate'])->name('lesson.template-upload');
     Route::get('/lesson-draft', [LessonController::class, 'draft'])->name('lesson.draft');
     Route::get('/lesson-dll', [LessonController::class, 'dll'])->name('lesson.dll');
     Route::get('/lesson-approved', [LessonController::class, 'approved'])->name('lesson.approved');
     Route::get('/lesson-archive', [LessonController::class, 'archive'])->name('lesson.archive');
+    Route::post('/lesson/save', [LessonController::class, 'store'])->name('lesson.store');
+    Route::get('/lesson/{lesson}/edit', [LessonController::class, 'edit'])->name('lesson.edit');
+    Route::patch('/lesson/{lesson}', [LessonController::class, 'update'])->name('lesson.update');
+
+
     Route::get('/notifications', [LessonController::class, 'notifications'])->name('notifications.index');
     Route::get('/settings', [LessonController::class, 'settings'])->name('settings');
 
@@ -47,4 +53,4 @@ Route::middleware(['auth', 'school_head'])->group(function () {
     Route::get('/school-head/settings', [ProfileController::class, 'headSettings'])->name('dashboard');
 });
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

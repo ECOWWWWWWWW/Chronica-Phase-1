@@ -18,6 +18,11 @@ class User extends Authenticatable
         'password',
     ];
 
+    public function lessons()
+    {
+        return $this->hasMany(Lesson::class, 'teacher_id');
+    }
+
     protected $hidden = [
         'password',
         'remember_token',

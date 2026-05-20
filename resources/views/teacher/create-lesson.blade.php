@@ -3,7 +3,13 @@
 @section('fullwidth', true)
 
 @section('content')
-    <div x-data="lessonBuilder()" class="flex h-full min-h-0 overflow-hidden" style="background-color: #F5F5F5">
+    <div x-data="lessonBuilder({
+        lessonId: @js($lesson?->id),
+        title: @js($lesson?->title ?? 'Untitled Lesson Plan'),
+        content: @js($lesson?->content),
+        storeUrl: @js(route('lesson.store')),
+        updateUrl: @js($lesson ? route('lesson.update', $lesson) : null)
+    })" class="flex h-full min-h-0 overflow-hidden" style="background-color: #F5F5F5">
 
         <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
 
@@ -393,11 +399,17 @@
     </style>
 
     <script>
-        function lessonBuilder() {
+        function lessonBuilder(initialData = {}) {
             return {
-                documentTitle: 'Untitled Lesson Plan',
+                lessonId: initialData.lessonId ?? null,
+                storeUrl: initialData.storeUrl,
+                updateUrl: initialData.updateUrl,
+                documentTitle: initialData.title ?? 'Untitled Lesson Plan',
+                initialContent: initialData.content ?? null,
+
                 lastSaved: null,
                 isSaving: false,
+
                 isAIModalOpen: false,
                 aiSuggestion: '',
                 isGenerating: false,
@@ -450,7 +462,7 @@
                             TextStyle,
                             FontSize,
                         ],
-                        content: this.defaultEditorContent(),
+                        content: this.initialContent || this.defaultEditorContent(),
                         editorProps: {
                             handleKeyDown: (view, event) => {
                                 if (event.key !== 'Tab' || !window.editor?.isActive('listItem')) {
@@ -614,15 +626,34 @@
                     return `${closest}pt`;
                 },
 
-                handleSave() {
-                    this.isSaving = true;
-                    const html = window.editor?.getHTML() ?? '';
-                    console.log('Saving editor content', html);
+                async handleSave() {
+                    if (!window.editor) return;
 
-                    setTimeout(() => {
+                    this.isSaving = true;
+
+                    const payload = {
+                        title: this.documentTitle || 'Untitled Lesson Plan',
+                        content: window.editor.getHTML(),
+                        status: 'draft',
+                    };
+
+                    try {
+                        const url = this.lessonId ? this.updateUrl : this.storeUrl;
+                        const method = this.lessonId ? 'patch' : 'post';
+
+                        const response = await axios[method](url, payload);
+
+                        this.lessonId = response.data.lesson.id;
+                        this.updateUrl = response.data.update_url;
+
                         this.lastSaved = new Date().toLocaleTimeString();
+                    } catch (error) {
+                        console.error('Save failed:', error);
+
+                        alert('Failed to save lesson. Please check the console.');
+                    } finally {
                         this.isSaving = false;
-                    }, 500);
+                    }
                 },
 
                 handleTemplateUpload() {

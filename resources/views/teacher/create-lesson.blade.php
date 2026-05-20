@@ -25,7 +25,12 @@
                             class="text-lg px-2 py-1 border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
                             style="color: #111827">
 
-                        <div class="flex items-center space-x-2 text-sm text-gray-600">
+                        <div class="flex items-center space-x-3 text-sm text-gray-600">
+                            <span class="flex items-center">
+                                <i data-lucide="file-text" class="w-4 h-4 mr-1 text-gray-500"></i>
+                                <span x-text="pageCount + (pageCount === 1 ? ' page' : ' pages')"></span>
+                            </span>
+
                             <template x-if="isSaving">
                                 <span>Saving...</span>
                             </template>
@@ -367,6 +372,8 @@
             font-family: Arial, sans-serif;
             color: #111827;
             word-break: break-word;
+            position: relative;
+            z-index: 2;
         }
 
         [x-cloak] {
@@ -611,6 +618,10 @@
             .lesson-editor .ProseMirror .page-break span {
                 display: none !important;
             }
+
+            .auto-page-break-guide {
+                display: none !important;
+            }
         }
 
         .document-workspace {
@@ -632,6 +643,32 @@
             box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
             border-radius: 2px;
             box-sizing: border-box;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auto-page-break-guide {
+            position: absolute;
+            left: 20mm;
+            right: 20mm;
+            height: 0;
+            border-top: 2px dashed #cbd5e1;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .auto-page-break-guide span {
+            position: absolute;
+            top: -11px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #f8fafc;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+            border-radius: 999px;
+            font-size: 11px;
+            line-height: 1;
+            padding: 4px 10px;
         }
     </style>
 
@@ -659,6 +696,11 @@
                 activeFormats: [],
                 fontSizes: ['8pt', '10pt', '11pt', '12pt', '14pt', '16pt', '18pt', '20pt', '24pt', '28pt', '32pt'],
                 isUploadingTemplate: false,
+                pageCount: 1,
+                pageHeightPx: 0,
+                pageContentHeightPx: 0,
+                paginationObserver: null,
+                paginationTimer: null,
 
                 init() {
                     setInterval(() => {
@@ -742,11 +784,100 @@
                         onUpdate: () => {
                             this.updateActiveFormats();
                             this.updateCurrentFontSize();
+                            this.schedulePaginationUpdate();
                         },
                     });
 
                     this.updateActiveFormats();
                     this.updateCurrentFontSize();
+                    this.initializePagination();
+                },
+
+                initializePagination() {
+                    this.$nextTick(() => {
+                        this.calculatePageMeasurements();
+                        this.updatePaginationGuides();
+
+                        const editorElement = this.$refs.editor?.querySelector('.ProseMirror');
+
+                        if (!editorElement) return;
+
+                        if (this.paginationObserver) {
+                            this.paginationObserver.disconnect();
+                        }
+
+                        this.paginationObserver = new ResizeObserver(() => {
+                            this.schedulePaginationUpdate();
+                        });
+
+                        this.paginationObserver.observe(editorElement);
+
+                        window.addEventListener('resize', () => {
+                            this.calculatePageMeasurements();
+                            this.schedulePaginationUpdate();
+                        });
+                    });
+                },
+
+                calculatePageMeasurements() {
+                    const pageElement = this.$refs.editor;
+
+                    if (!pageElement) return;
+
+                    const pageStyles = window.getComputedStyle(pageElement);
+
+                    const paddingTop = parseFloat(pageStyles.paddingTop) || 0;
+                    const paddingBottom = parseFloat(pageStyles.paddingBottom) || 0;
+
+                    // A4 page height based on the actual rendered page
+                    this.pageHeightPx = pageElement.offsetWidth * (297 / 210);
+
+                    // Content area height after top and bottom page margins
+                    this.pageContentHeightPx = this.pageHeightPx - paddingTop - paddingBottom;
+                },
+
+                schedulePaginationUpdate() {
+                    clearTimeout(this.paginationTimer);
+
+                    this.paginationTimer = setTimeout(() => {
+                        this.updatePaginationGuides();
+                    }, 80);
+                },
+
+                updatePaginationGuides() {
+                    const pageElement = this.$refs.editor;
+                    const editorElement = pageElement?.querySelector('.ProseMirror');
+
+                    if (!pageElement || !editorElement) return;
+
+                    this.calculatePageMeasurements();
+
+                    const pageStyles = window.getComputedStyle(pageElement);
+                    const paddingTop = parseFloat(pageStyles.paddingTop) || 0;
+                    const paddingBottom = parseFloat(pageStyles.paddingBottom) || 0;
+
+                    const contentHeight = editorElement.scrollHeight;
+
+                    const usablePageHeight = this.pageContentHeightPx || 1;
+
+                    this.pageCount = Math.max(1, Math.ceil(contentHeight / usablePageHeight));
+
+                    pageElement.style.minHeight = `${this.pageHeightPx * this.pageCount}px`;
+
+                    pageElement.querySelectorAll('.auto-page-break-guide').forEach(guide => {
+                        guide.remove();
+                    });
+
+                    for (let page = 1; page < this.pageCount; page++) {
+                        const guide = document.createElement('div');
+
+                        guide.className = 'auto-page-break-guide';
+                        guide.innerHTML = `<span>Page ${page + 1}</span>`;
+
+                        guide.style.top = `${paddingTop + usablePageHeight * page}px`;
+
+                        pageElement.appendChild(guide);
+                    }
                 },
 
                 defaultEditorContent() {
@@ -842,6 +973,7 @@
                     window.editor.chain().focus().setFontSize(normalizedSize).run();
                     this.updateActiveFormats();
                     this.updateCurrentFontSize();
+                    this.schedulePaginationUpdate();
                 },
 
                 updateCurrentFontSize() {
@@ -894,6 +1026,8 @@
                             withHeaderRow: true,
                         })
                         .run();
+
+                    this.schedulePaginationUpdate();
                 },
 
                 addTableRow() {
@@ -954,6 +1088,8 @@
                         .focus()
                         .insertPageBreak()
                         .run();
+
+                    this.schedulePaginationUpdate();
                 },
 
                 async handleSave() {
@@ -1010,6 +1146,7 @@
                             });
 
                             window.editor?.commands.setContent(response.data.html || '<p></p>');
+                            this.schedulePaginationUpdate();
 
                             this.lastSaved = null;
 
@@ -1110,6 +1247,7 @@
                     this.showTemplateMenu = false;
                     this.updateActiveFormats();
                     this.updateCurrentFontSize();
+                    this.schedulePaginationUpdate();
                 },
 
                 handleAISuggest(type) {

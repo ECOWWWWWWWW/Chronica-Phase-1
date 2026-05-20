@@ -17,7 +17,7 @@
             <main class="flex-1 flex flex-col min-h-0 overflow-hidden">
 
                 {{-- Document Toolbar --}}
-                <div class="flex-none bg-white border-b border-gray-200 px-6 py-3">
+                <div class="document-toolbar flex-none bg-white border-b border-gray-200 px-6 py-3">
                     <div class="flex items-center justify-between mb-3">
                         <input type="text" x-model="documentTitle"
                             class="text-lg px-2 py-1 border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
@@ -223,8 +223,8 @@
                 </div>
 
                 {{-- Document Editor Area --}}
-                <div class="flex-1 min-h-0 overflow-y-auto" style="background-color: #F5F5F5">
-                    <div class="max-w-4xl mx-auto py-8">
+                <div class="document-workspace flex-1 min-h-0 overflow-y-auto" style="background-color: #F5F5F5">
+                    <div class="document-print-wrapper max-w-4xl mx-auto py-8">
                         <div x-ref="editor"
                             class="lesson-editor bg-white min-h-[297mm] p-16 shadow-lg rounded-lg focus:outline-none"
                             style="font-size: 11pt; line-height: 1.6; font-family: Arial, sans-serif; color: #111827">
@@ -233,7 +233,7 @@
                 </div>
 
                 {{-- Bottom Action Bar --}}
-                <div class="flex-none bg-white border-t border-gray-200 px-8 py-4 shadow-lg">
+                <div class="bottom-action-bar flex-none bg-white border-t border-gray-200 px-8 py-4 shadow-lg">
                     <div class="flex items-center justify-between max-w-7xl mx-auto">
                         <div class="flex items-center space-x-2 text-sm text-gray-600">
                             <i data-lucide="file-text" class="w-4 h-4"></i>
@@ -479,6 +479,89 @@
 
         .lesson-editor .ProseMirror.resize-cursor {
             cursor: col-resize;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 20mm;
+            }
+
+            html,
+            body {
+                background: white !important;
+                overflow: visible !important;
+                height: auto !important;
+            }
+
+            aside,
+            nav,
+            header,
+            .document-toolbar,
+            .bottom-action-bar {
+                display: none !important;
+            }
+
+            body>*:not(.print-root) {
+                visibility: hidden;
+            }
+
+            .document-workspace,
+            .document-workspace * {
+                visibility: visible !important;
+            }
+
+            .document-workspace {
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+                background: white !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+
+            .document-print-wrapper {
+                max-width: none !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+
+            .lesson-editor {
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                min-height: auto !important;
+                width: 100% !important;
+                background: white !important;
+            }
+
+            .lesson-editor .ProseMirror {
+                min-height: auto !important;
+                outline: none !important;
+                font-size: 11pt !important;
+                line-height: 1.6 !important;
+                font-family: Arial, sans-serif !important;
+                color: black !important;
+            }
+
+            .lesson-editor .ProseMirror table {
+                page-break-inside: auto;
+            }
+
+            .lesson-editor .ProseMirror tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+
+            .lesson-editor .ProseMirror h1,
+            .lesson-editor .ProseMirror h2,
+            .lesson-editor .ProseMirror h3 {
+                page-break-after: avoid;
+            }
         }
     </style>
 

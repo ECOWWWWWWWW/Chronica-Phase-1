@@ -1,5 +1,5 @@
 {{-- components/sidebar/admin.blade.php --}}
-<div class="w-64 h-screen flex flex-col shadow-lg bg-blue-900">
+<div class="w-64 h-screen flex-shrink-0 flex flex-col shadow-lg bg-blue-900">
 
     <div class="p-6 border-b border-blue-800">
         <div class="flex items-center space-x-3 mb-3">

@@ -14,10 +14,10 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 
-<body class="bg-gray-100">
+<body class="bg-gray-100 overflow-hidden">
 
     <!-- PAGE CONTENT -->
-    <div class="flex min-h-screen sticky">
+    <div class="flex min-h-screen overflow-hidden">
 
         <!-- Sidebar -->
         @if (auth()->user()->role === 'admin')
@@ -29,7 +29,7 @@
         @endif
 
         <!-- Main area -->
-        <div class="flex-1 flex flex-col">
+        <div class="flex-1 flex flex-col h-screen overflow-hidden">
 
             <!-- Navbar -->
             <!-- Sidebar -->
@@ -42,7 +42,7 @@
             @endif
 
             <!-- Page Content -->
-            <main class="p-6">
+            <main class="flex-1 min-h-0 p-6">
                 @yield('content')
             </main>
 

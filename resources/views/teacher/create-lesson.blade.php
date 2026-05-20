@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
 @section('content')
-    <div x-data="lessonBuilder()" class="flex h-screen" style="background-color: #F5F5F5">
+    <div x-data="lessonBuilder()" class="flex h-full min-h-0 overflow-hidden" style="background-color: #F5F5F5">
 
-        <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
 
-            <main class="flex-1 flex flex-col overflow-hidden">
+            <main class="flex-1 flex flex-col min-h-0 overflow-hidden">
 
                 {{-- Document Toolbar --}}
-                <div class="bg-white border-b border-gray-200 px-6 py-3">
+                <div class="flex-none bg-white border-b border-gray-200 px-6 py-3">
                     <div class="flex items-center justify-between mb-3">
                         <input type="text" x-model="documentTitle"
                             class="text-lg px-2 py-1 border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
@@ -32,12 +32,12 @@
                     <div class="flex items-center space-x-1 flex-wrap gap-y-2">
 
                         <div class="flex items-center space-x-1 pr-3 border-r border-gray-300">
-                            <button type="button" @mousedown.prevent="formatText('undo')" class="p-2 hover:bg-gray-100 rounded transition-colors"
-                                title="Undo">
+                            <button type="button" @mousedown.prevent="formatText('undo')"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Undo">
                                 <i data-lucide="undo" class="w-4 h-4 text-gray-700"></i>
                             </button>
-                            <button type="button" @mousedown.prevent="formatText('redo')" class="p-2 hover:bg-gray-100 rounded transition-colors"
-                                title="Redo">
+                            <button type="button" @mousedown.prevent="formatText('redo')"
+                                class="p-2 hover:bg-gray-100 rounded transition-colors" title="Redo">
                                 <i data-lucide="redo" class="w-4 h-4 text-gray-700"></i>
                             </button>
                         </div>
@@ -144,7 +144,7 @@
                                 <span class="text-sm text-gray-700">AI Assist</span>
                             </button>
 
-                            <div x-show="showTemplateMenu" @click.outside="showTemplateMenu = false"
+                            <div x-cloak x-show="showTemplateMenu" @click.outside="showTemplateMenu = false"
                                 class="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[200px]">
                                 <div class="p-2">
                                     <div class="px-3 py-2 text-xs text-gray-500 border-b border-gray-200 mb-2">AI
@@ -182,20 +182,17 @@
                 </div>
 
                 {{-- Document Editor Area --}}
-                <div class="flex-1 overflow-y-auto p-8" style="background-color: #F5F5F5">
+                <div class="flex-1 min-h-0 overflow-y-auto p-8" style="background-color: #F5F5F5">
                     <div class="max-w-4xl mx-auto">
-                        <div x-ref="editor" contenteditable="true" @mouseup="saveSelection()" @keyup="saveSelection()"
-                            @keydown="handleEditorKeydown($event)" @input="saveSelection()"
+                        <div x-ref="editor"
                             class="lesson-editor bg-white min-h-[297mm] p-16 shadow-lg rounded-lg focus:outline-none"
                             style="font-size: 11pt; line-height: 1.6; font-family: Arial, sans-serif; color: #111827">
-                            <h1>Untitled Lesson Plan</h1>
-                            <p>Click here to start writing your lesson plan. Use the toolbar above to format your text.</p>
                         </div>
                     </div>
                 </div>
 
                 {{-- Bottom Action Bar --}}
-                <div class="bg-white border-t border-gray-200 px-8 py-4 shadow-lg">
+                <div class="flex-none bg-white border-t border-gray-200 px-8 py-4 shadow-lg">
                     <div class="flex items-center justify-between max-w-7xl mx-auto">
                         <div class="flex items-center space-x-2 text-sm text-gray-600">
                             <i data-lucide="file-text" class="w-4 h-4"></i>
@@ -240,7 +237,7 @@
         </div>
 
         {{-- AI Suggestion Modal --}}
-        <div x-show="isAIModalOpen"
+        <div x-cloak x-show="isAIModalOpen"
             class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
             <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] flex flex-col">
                 <div class="flex items-center justify-between p-6 border-b border-gray-200">
@@ -320,37 +317,73 @@
     </div>
 
     <style>
-        .lesson-editor ul,
-        .lesson-editor ol {
+        .lesson-editor .ProseMirror {
+            min-height: calc(297mm - 8rem);
+            outline: none;
+            font-size: 11pt;
+            line-height: 1.6;
+            font-family: Arial, sans-serif;
+            color: #111827;
+        }
+
+        [x-cloak] {
+            display: none !important;
+        }
+
+        .lesson-editor .ProseMirror p {
+            margin: 0 0 0.75rem;
+            min-height: 1.6em;
+        }
+
+        .lesson-editor .ProseMirror h1 {
+            font-size: 2em;
+            font-weight: 700;
+            margin: 0.67em 0;
+        }
+
+        .lesson-editor .ProseMirror h2 {
+            font-size: 1.5em;
+            font-weight: 700;
+            margin: 0.83em 0;
+        }
+
+        .lesson-editor .ProseMirror h3 {
+            font-size: 1.17em;
+            font-weight: 700;
+            margin: 1em 0;
+        }
+
+        .lesson-editor .ProseMirror ul,
+        .lesson-editor .ProseMirror ol {
             margin: 0.5rem 0 0.5rem 1.5rem;
             padding-left: 1.5rem;
         }
 
-        .lesson-editor ul {
+        .lesson-editor .ProseMirror ul {
             list-style: disc;
         }
 
-        .lesson-editor ul ul {
+        .lesson-editor .ProseMirror ul ul {
             list-style: circle;
         }
 
-        .lesson-editor ul ul ul {
+        .lesson-editor .ProseMirror ul ul ul {
             list-style: square;
         }
 
-        .lesson-editor ol {
+        .lesson-editor .ProseMirror ol {
             list-style: decimal;
         }
 
-        .lesson-editor ol ol {
+        .lesson-editor .ProseMirror ol ol {
             list-style: lower-alpha;
         }
 
-        .lesson-editor ol ol ol {
+        .lesson-editor .ProseMirror ol ol ol {
             list-style: lower-roman;
         }
 
-        .lesson-editor li {
+        .lesson-editor .ProseMirror li {
             display: list-item;
             margin: 0.2rem 0;
             padding-left: 0.25rem;
@@ -358,251 +391,299 @@
     </style>
 
     <script>
-    function lessonBuilder() {
-        return {
-            documentTitle: 'Untitled Lesson Plan',
-            lastSaved: null,
-            isSaving: false,
-            isAIModalOpen: false,
-            aiSuggestion: '',
-            isGenerating: false,
-            showTemplateMenu: false,
-            showFontSizeMenu: false,
-            currentFontSize: '11pt',
-            savedRange: null,
-            activeFormats: [],
-            fontSizes: ['8pt', '10pt', '11pt', '12pt', '14pt', '16pt', '18pt', '20pt', '24pt', '28pt', '32pt'],
+        function lessonBuilder() {
+            return {
+                documentTitle: 'Untitled Lesson Plan',
+                lastSaved: null,
+                isSaving: false,
+                isAIModalOpen: false,
+                aiSuggestion: '',
+                isGenerating: false,
+                showTemplateMenu: false,
+                showFontSizeMenu: false,
+                currentFontSize: '11pt',
+                activeFormats: [],
+                fontSizes: ['8pt', '10pt', '11pt', '12pt', '14pt', '16pt', '18pt', '20pt', '24pt', '28pt', '32pt'],
 
-            init() {
-                setInterval(() => {
-                    this.handleSave();
-                }, 30000);
+                init() {
+                    setInterval(() => {
+                        this.handleSave();
+                    }, 30000);
 
-                this.$nextTick(() => {
-                    lucide.createIcons();
-                });
+                    this.$nextTick(() => {
+                        this.mountEditor();
+                        lucide.createIcons();
+                    });
+                },
 
-                document.addEventListener('selectionchange', () => {
-                    this.saveSelection();
-                    this.updateActiveFormats();
-                });
-            },
-
-            focusEditor() {
-                this.$refs.editor.focus({ preventScroll: true });
-            },
-
-            cleanEditorContent() {
-                this.$refs.editor.innerHTML = this.$refs.editor.innerHTML.replace(/\u200B/g, '');
-            },
-
-            saveSelection() {
-                const selection = window.getSelection();
-
-                if (
-                    selection.rangeCount > 0 &&
-                    this.$refs.editor &&
-                    this.$refs.editor.contains(selection.getRangeAt(0).commonAncestorContainer)
-                ) {
-                    this.savedRange = selection.getRangeAt(0).cloneRange();
-                }
-            },
-
-            restoreSelection() {
-                if (!this.savedRange) return;
-
-                const selection = window.getSelection();
-                selection.removeAllRanges();
-                selection.addRange(this.savedRange);
-            },
-
-            toggleFormat(command, value = null) {
-                this.focusEditor();
-                this.restoreSelection();
-
-                document.execCommand('styleWithCSS', false, true);
-                document.execCommand(command, false, value);
-
-                this.saveSelection();
-                this.updateActiveFormats();
-            },
-
-            toggleFontSizeMenu() {
-                this.showFontSizeMenu = !this.showFontSizeMenu;
-                this.showTemplateMenu = false;
-                this.saveSelection();
-            },
-
-            getCurrentListItem() {
-                const selection = window.getSelection();
-
-                if (!selection.rangeCount || !this.$refs.editor.contains(selection.anchorNode)) {
-                    return null;
-                }
-
-                let node = selection.anchorNode;
-
-                if (node.nodeType === Node.TEXT_NODE) {
-                    node = node.parentElement;
-                }
-
-                return node?.closest?.('li') ?? null;
-            },
-
-            handleEditorKeydown(event) {
-                const listItem = this.getCurrentListItem();
-
-                if (event.key === 'Tab' && listItem) {
-                    event.preventDefault();
-                    document.execCommand(event.shiftKey ? 'outdent' : 'indent');
-                    this.saveSelection();
-                    this.updateActiveFormats();
-                    return;
-                }
-
-                if (event.key === 'Enter' && listItem && listItem.textContent.trim() === '') {
-                    event.preventDefault();
-                    document.execCommand('outdent');
-
-                    if (this.getCurrentListItem()) {
-                        document.execCommand('insertParagraph');
+                mountEditor() {
+                    if (window.editor) {
+                        window.editor.destroy();
                     }
 
-                    this.saveSelection();
+                    const {
+                        Editor,
+                        StarterKit,
+                        Underline,
+                        TextAlign,
+                        TextStyle,
+                        FontSize,
+                    } = window.ChronicaEditor;
+
+                    window.editor = new Editor({
+                        element: this.$refs.editor,
+                        extensions: [
+                            StarterKit.configure({
+                                bulletList: {
+                                    keepMarks: true,
+                                },
+                                orderedList: {
+                                    keepMarks: true,
+                                },
+                            }),
+                            Underline,
+                            TextAlign.configure({
+                                types: ['heading', 'paragraph'],
+                            }),
+                            TextStyle,
+                            FontSize,
+                        ],
+                        content: this.defaultEditorContent(),
+                        editorProps: {
+                            handleKeyDown: (view, event) => {
+                                if (event.key !== 'Tab' || !window.editor?.isActive('listItem')) {
+                                    return false;
+                                }
+
+                                event.preventDefault();
+
+                                if (event.shiftKey) {
+                                    return window.editor.chain().focus().liftListItem('listItem').run();
+                                }
+
+                                return window.editor.chain().focus().sinkListItem('listItem').run();
+                            },
+                        },
+                        onSelectionUpdate: () => {
+                            this.updateActiveFormats();
+                            this.updateCurrentFontSize();
+                        },
+                        onUpdate: () => {
+                            this.updateActiveFormats();
+                            this.updateCurrentFontSize();
+                        },
+                    });
+
                     this.updateActiveFormats();
+                    this.updateCurrentFontSize();
+                },
+
+                defaultEditorContent() {
+                    return '<h1>Untitled Lesson Plan</h1><p>Click here to start writing your lesson plan. Use the toolbar above to format your text.</p>';
+                },
+
+                toggleFormat(command) {
+                    if (!window.editor) return;
+
+                    const editor = window.editor;
+
+                    const commands = {
+                        bold: () => editor.chain().focus().toggleBold().run(),
+                        italic: () => editor.chain().focus().toggleItalic().run(),
+                        underline: () => editor.chain().focus().toggleUnderline().run(),
+
+                        justifyLeft: () => editor.chain().focus().setTextAlign('left').run(),
+                        justifyCenter: () => editor.chain().focus().setTextAlign('center').run(),
+                        justifyRight: () => editor.chain().focus().setTextAlign('right').run(),
+                        justifyFull: () => editor.chain().focus().setTextAlign('justify').run(),
+
+                        insertUnorderedList: () => editor.chain().focus().toggleBulletList().run(),
+                        insertOrderedList: () => editor.chain().focus().toggleOrderedList().run(),
+                    };
+
+                    commands[command]?.();
+
+                    this.updateActiveFormats();
+                    this.updateCurrentFontSize();
+                },
+
+                toggleFontSizeMenu() {
+                    this.showFontSizeMenu = !this.showFontSizeMenu;
+                    this.showTemplateMenu = false;
+                },
+
+                isActive(command) {
+                    return this.activeFormats.includes(command);
+                },
+
+                updateActiveFormats() {
+                    if (!window.editor) {
+                        this.activeFormats = [];
+                        return;
+                    }
+
+                    const formats = [];
+
+                    if (window.editor.isActive('bold')) formats.push('bold');
+                    if (window.editor.isActive('italic')) formats.push('italic');
+                    if (window.editor.isActive('underline')) formats.push('underline');
+                    if (window.editor.isActive({
+                            textAlign: 'left'
+                        })) formats.push('justifyLeft');
+                    if (window.editor.isActive({
+                            textAlign: 'center'
+                        })) formats.push('justifyCenter');
+                    if (window.editor.isActive({
+                            textAlign: 'right'
+                        })) formats.push('justifyRight');
+                    if (window.editor.isActive({
+                            textAlign: 'justify'
+                        })) formats.push('justifyFull');
+                    if (window.editor.isActive('bulletList')) formats.push('insertUnorderedList');
+                    if (window.editor.isActive('orderedList')) formats.push('insertOrderedList');
+
+                    this.activeFormats = formats;
+                },
+
+                formatText(command) {
+                    if (!window.editor) return;
+
+                    if (command === 'undo') {
+                        window.editor.chain().focus().undo().run();
+                    }
+
+                    if (command === 'redo') {
+                        window.editor.chain().focus().redo().run();
+                    }
+
+                    this.updateActiveFormats();
+                    this.updateCurrentFontSize();
+                },
+
+                changeFontSize(size) {
+                    if (!window.editor) return;
+
+                    const normalizedSize = this.normalizeFontSizeValue(size);
+
+                    this.currentFontSize = normalizedSize;
+                    this.showFontSizeMenu = false;
+
+                    window.editor.chain().focus().setFontSize(normalizedSize).run();
+                    this.updateActiveFormats();
+                    this.updateCurrentFontSize();
+                },
+
+                updateCurrentFontSize() {
+                    if (!window.editor) return;
+
+                    const rawSize = window.editor.getAttributes('textStyle').fontSize;
+                    this.currentFontSize = rawSize ? this.normalizeFontSizeValue(rawSize) : '11pt';
+                },
+
+                normalizeFontSizeValue(value) {
+                    if (!value) return this.currentFontSize || '11pt';
+
+                    const size = String(value).trim().toLowerCase();
+
+                    if (size.endsWith('pt')) {
+                        return `${parseFloat(size)}pt`;
+                    }
+
+                    if (size.endsWith('px')) {
+                        const points = parseFloat(size) * 72 / 96;
+                        return this.closestFontSize(points);
+                    }
+
+                    const numericValue = parseFloat(size);
+
+                    if (Number.isFinite(numericValue)) {
+                        return `${numericValue}pt`;
+                    }
+
+                    return this.currentFontSize || '11pt';
+                },
+
+                closestFontSize(points) {
+                    const availableSizes = this.fontSizes.map(size => parseFloat(size));
+                    const closest = availableSizes.reduce((best, size) =>
+                        Math.abs(size - points) < Math.abs(best - points) ? size : best
+                    );
+
+                    return `${closest}pt`;
+                },
+
+                handleSave() {
+                    this.isSaving = true;
+                    const html = window.editor?.getHTML() ?? '';
+                    console.log('Saving editor content', html);
+
+                    setTimeout(() => {
+                        this.lastSaved = new Date().toLocaleTimeString();
+                        this.isSaving = false;
+                    }, 500);
+                },
+
+                handleTemplateUpload() {
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.accept = '.docx,.doc,.txt';
+                    input.click();
+                },
+
+                handleDownload(format) {
+                    console.log(`Downloading as ${format}`);
+                },
+
+                handlePrint() {
+                    window.print();
+                },
+
+                loadTemplate(type) {
+                    const templates = {
+                        basic: `<h1>Daily Lesson Log</h1><p><strong>Teacher:</strong> [Your Name]</p><p><strong>Learning Area:</strong> [Subject]</p><p><strong>Grade Level:</strong> [Grade]</p><p><strong>Date:</strong> [Date]</p><br><h2>I. Learning Competency</h2><p>[Enter the learning competency with MELC code]</p><br><h2>II. Learning Objectives</h2><ul><li><strong>Cognitive:</strong> [Knowledge objectives]</li><li><strong>Psychomotor:</strong> [Skill objectives]</li><li><strong>Affective:</strong> [Attitude objectives]</li></ul>`,
+
+                        detailed: `<h1>Detailed Lesson Plan</h1><p><strong>Learning Area:</strong> [Subject]</p><p><strong>Grade Level:</strong> [Grade]</p><hr><h2>I. Objectives</h2><ol><li>[Objective 1]</li><li>[Objective 2]</li><li>[Objective 3]</li></ol>`,
+
+                        weekly: `<h1>Weekly Learning Plan</h1><p><strong>Week:</strong> [Week Number]</p><p><strong>Learning Area:</strong> [Subject]</p><hr><h2>Monday - Session 1</h2><p>[Daily objective]</p>`
+                    };
+
+                    window.editor?.commands.setContent(templates[type] ?? '<p></p>');
+                    this.showTemplateMenu = false;
+                    this.updateActiveFormats();
+                    this.updateCurrentFontSize();
+                },
+
+                handleAISuggest(type) {
+                    this.isGenerating = true;
+                    this.isAIModalOpen = true;
+                    this.showTemplateMenu = false;
+
+                    setTimeout(() => {
+                        this.aiSuggestion = this.getAISuggestion(type);
+                        this.isGenerating = false;
+                    }, 1500);
+                },
+
+                getAISuggestion(type) {
+                    const suggestions = {
+                        objectives: `<strong>Suggested Learning Objectives:</strong><br><br>• Define the topic<br>• Explain the main concept<br>• Apply the lesson in real-life situations`,
+                        activities: `<strong>Suggested Learning Activities:</strong><br><br>• Group activity<br>• Class discussion<br>• Short reflection`,
+                        assessment: `<strong>Suggested Assessment Strategies:</strong><br><br>• Quiz<br>• Exit ticket<br>• Performance task`,
+                        resources: `<strong>Suggested Learning Resources:</strong><br><br>• DepEd module<br>• Textbook<br>• PowerPoint`
+                    };
+
+                    return suggestions[type] ?? '';
+                },
+
+                handleInsertAISuggestion() {
+                    window.editor?.chain().focus().insertContent(this.aiSuggestion).run();
+                    this.isAIModalOpen = false;
+                },
+
+                copySuggestion() {
+                    navigator.clipboard.writeText(this.aiSuggestion.replace(/<[^>]*>/g, ''));
                 }
-            },
-
-            isActive(command) {
-                return this.activeFormats.includes(command);
-            },
-
-            updateActiveFormats() {
-                const formats = [
-                    'bold',
-                    'italic',
-                    'underline',
-                    'justifyLeft',
-                    'justifyCenter',
-                    'justifyRight',
-                    'justifyFull',
-                    'insertUnorderedList',
-                    'insertOrderedList'
-                ];
-
-                this.activeFormats = formats.filter(format =>
-                    document.queryCommandState(format)
-                );
-            },
-
-            formatText(command, value = null) {
-                this.focusEditor();
-                this.restoreSelection();
-
-                document.execCommand('styleWithCSS', false, true);
-                document.execCommand(command, false, value);
-
-                this.saveSelection();
-                this.updateActiveFormats();
-            },
-
-            changeFontSize(size) {
-                this.restoreSelection();
-                this.focusEditor();
-
-                const selection = window.getSelection();
-
-                this.currentFontSize = size;
-                this.showFontSizeMenu = false;
-
-                if (!selection.rangeCount) return;
-
-                const range = selection.getRangeAt(0);
-
-                document.execCommand('styleWithCSS', false, false);
-                document.execCommand('fontSize', false, '7');
-                this.normalizeFontSizeElements(size);
-                this.updateActiveFormats();
-                this.saveSelection();
-            },
-
-            normalizeFontSizeElements(size) {
-                this.$refs.editor.querySelectorAll('font[size="7"]').forEach(font => {
-                    font.style.fontSize = size;
-                    font.removeAttribute('size');
-                });
-            },
-
-            handleSave() {
-                this.cleanEditorContent();
-
-                this.isSaving = true;
-
-                setTimeout(() => {
-                    this.lastSaved = new Date().toLocaleTimeString();
-                    this.isSaving = false;
-                }, 500);
-            },
-
-            handleTemplateUpload() {
-                const input = document.createElement('input');
-                input.type = 'file';
-                input.accept = '.docx,.doc,.txt';
-                input.click();
-            },
-
-            handleDownload(format) {
-                console.log(`Downloading as ${format}`);
-            },
-
-            handlePrint() {
-                window.print();
-            },
-
-            loadTemplate(type) {
-                const templates = {
-                    basic: `<h1>Daily Lesson Log</h1><p><strong>Teacher:</strong> [Your Name]</p><p><strong>Learning Area:</strong> [Subject]</p><p><strong>Grade Level:</strong> [Grade]</p><p><strong>Date:</strong> [Date]</p><br><h2>I. Learning Competency</h2><p>[Enter the learning competency with MELC code]</p><br><h2>II. Learning Objectives</h2><ul><li><strong>Cognitive:</strong> [Knowledge objectives]</li><li><strong>Psychomotor:</strong> [Skill objectives]</li><li><strong>Affective:</strong> [Attitude objectives]</li></ul>`,
-
-                    detailed: `<h1>Detailed Lesson Plan</h1><p><strong>Learning Area:</strong> [Subject]</p><p><strong>Grade Level:</strong> [Grade]</p><hr><h2>I. Objectives</h2><ol><li>[Objective 1]</li><li>[Objective 2]</li><li>[Objective 3]</li></ol>`,
-
-                    weekly: `<h1>Weekly Learning Plan</h1><p><strong>Week:</strong> [Week Number]</p><p><strong>Learning Area:</strong> [Subject]</p><hr><h2>Monday - Session 1</h2><p>[Daily objective]</p>`
-                };
-
-                this.$refs.editor.innerHTML = templates[type];
-                this.showTemplateMenu = false;
-            },
-
-            handleAISuggest(type) {
-                this.isGenerating = true;
-                this.isAIModalOpen = true;
-                this.showTemplateMenu = false;
-
-                setTimeout(() => {
-                    this.aiSuggestion = this.getAISuggestion(type);
-                    this.isGenerating = false;
-                }, 1500);
-            },
-
-            getAISuggestion(type) {
-                const suggestions = {
-                    objectives: `<strong>Suggested Learning Objectives:</strong><br><br>• Define the topic<br>• Explain the main concept<br>• Apply the lesson in real-life situations`,
-                    activities: `<strong>Suggested Learning Activities:</strong><br><br>• Group activity<br>• Class discussion<br>• Short reflection`,
-                    assessment: `<strong>Suggested Assessment Strategies:</strong><br><br>• Quiz<br>• Exit ticket<br>• Performance task`,
-                    resources: `<strong>Suggested Learning Resources:</strong><br><br>• DepEd module<br>• Textbook<br>• PowerPoint`
-                };
-
-                return suggestions[type] ?? '';
-            },
-
-            handleInsertAISuggestion() {
-                this.$refs.editor.innerHTML += '<br>' + this.aiSuggestion;
-                this.isAIModalOpen = false;
-            },
-
-            copySuggestion() {
-                navigator.clipboard.writeText(this.aiSuggestion.replace(/<[^>]*>/g, ''));
-            }
-        };
-    }
-</script>
+            };
+        }
+    </script>
 @endsection

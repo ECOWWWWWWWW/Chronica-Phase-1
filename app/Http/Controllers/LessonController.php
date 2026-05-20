@@ -10,6 +10,9 @@ use ZipArchive;
 use App\Models\Lesson;
 use Illuminate\Support\Facades\Auth;
 use Barryvdh\DomPDF\Facade\Pdf;
+use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\Shared\Html;
 
 class LessonController extends Controller
 {
@@ -104,6 +107,77 @@ class LessonController extends Controller
         ])->setPaper('a4', 'portrait');
 
         return $pdf->download($safeFileName . '.pdf');
+    }
+    public function downloadWord(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'content' => ['required', 'string'],
+        ]);
+
+        $title = $validated['title'];
+        $content = $validated['content'];
+
+        $safeFileName = str($title)
+            ->replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], '')
+            ->slug('-')
+            ->value();
+
+        if (!$safeFileName) {
+            $safeFileName = 'lesson-plan';
+        }
+
+        $phpWord = new PhpWord();
+
+        $phpWord->setDefaultFontName('Arial');
+        $phpWord->setDefaultFontSize(11);
+
+        $section = $phpWord->addSection([
+            'paperSize' => 'A4',
+            'marginTop' => 1134,
+            'marginRight' => 1134,
+            'marginBottom' => 1134,
+            'marginLeft' => 1134,
+        ]);
+
+        $cleanContent = $this->prepareHtmlForWord($content);
+
+        Html::addHtml($section, $cleanContent, false, false);
+
+        $tempPath = storage_path('app/temp-' . uniqid() . '.docx');
+
+        IOFactory::createWriter($phpWord, 'Word2007')->save($tempPath);
+
+        return response()->download($tempPath, $safeFileName . '.docx')->deleteFileAfterSend(true);
+    }
+
+    private function prepareHtmlForWord(string $html): string
+    {
+        $html = trim($html);
+
+        // Remove empty ProseMirror paragraphs if needed
+        $html = str_replace('<p></p>', '<p><br></p>', $html);
+
+        // Give tables simple borders for Word output
+        $html = preg_replace(
+            '/<table(.*?)>/i',
+            '<table$1 style="border-collapse: collapse; width: 100%;">',
+            $html
+        );
+
+        $html = preg_replace(
+            '/<td(.*?)>/i',
+            '<td$1 style="border: 1px solid #555555; padding: 6px; vertical-align: top;">',
+            $html
+        );
+
+        $html = preg_replace(
+            '/<th(.*?)>/i',
+            '<th$1 style="border: 1px solid #555555; padding: 6px; vertical-align: top; background-color: #eeeeee;">',
+            $html
+        );
+
+        return '<div>' . $html . '</div>';
     }
 
     public function index()

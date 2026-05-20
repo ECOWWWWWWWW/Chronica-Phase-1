@@ -10,7 +10,8 @@
         storeUrl: @js(route('lesson.store')),
         updateUrl: @js($lesson ? route('lesson.update', $lesson) : null),
         templateUploadUrl: @js(route('lesson.template-upload')),
-        downloadPdfUrl: @js(route('lesson.download-pdf'))
+        downloadPdfUrl: @js(route('lesson.download-pdf')),
+        downloadWordUrl: @js(route('lesson.download-word'))
     })" class="flex h-full min-h-0 overflow-hidden" style="background-color: #F5F5F5">
 
         <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
@@ -574,6 +575,7 @@
                 updateUrl: initialData.updateUrl,
                 documentTitle: initialData.title ?? 'Untitled Lesson Plan',
                 downloadPdfUrl: initialData.downloadPdfUrl,
+                downloadWordUrl: initialData.downloadWordUrl,
                 initialContent: initialData.content ?? null,
                 templateUploadUrl: initialData.templateUploadUrl,
 
@@ -943,9 +945,9 @@
                 },
 
                 async handleDownload(format) {
-                    if (format === 'pdf') {
-                        if (!window.editor) return;
+                    if (!window.editor) return;
 
+                    if (format === 'pdf') {
                         try {
                             const response = await axios.post(
                                 this.downloadPdfUrl, {
@@ -979,7 +981,34 @@
                     }
 
                     if (format === 'docx') {
-                        alert('Download Word is not implemented yet.');
+                        try {
+                            const response = await axios.post(
+                                this.downloadWordUrl, {
+                                    title: this.documentTitle || 'Untitled Lesson Plan',
+                                    content: window.editor.getHTML(),
+                                }, {
+                                    responseType: 'blob',
+                                }
+                            );
+
+                            const blob = new Blob([response.data], {
+                                type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                            });
+
+                            const url = window.URL.createObjectURL(blob);
+                            const link = document.createElement('a');
+
+                            link.href = url;
+                            link.download = `${this.documentTitle || 'lesson-plan'}.docx`;
+                            document.body.appendChild(link);
+                            link.click();
+
+                            link.remove();
+                            window.URL.revokeObjectURL(url);
+                        } catch (error) {
+                            console.error('Word download failed:', error);
+                            alert('Failed to download Word file. Please check the console.');
+                        }
                     }
                 },
 

@@ -26,6 +26,8 @@ Route::middleware(['auth', 'teacher'])->group(function () {
 
     Route::post('/lesson/download-pdf', [LessonController::class, 'downloadPdf'])
     ->name('lesson.download-pdf');
+    Route::post('/lesson/download-word', [LessonController::class, 'downloadWord'])
+    ->name('lesson.download-word');
 
     Route::get('/notifications', [LessonController::class, 'notifications'])->name('notifications.index');
     Route::get('/settings', [LessonController::class, 'settings'])->name('settings');

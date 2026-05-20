@@ -225,10 +225,9 @@
                 </div>
 
                 {{-- Document Editor Area --}}
-                <div class="document-workspace flex-1 min-h-0 overflow-y-auto" style="background-color: #F5F5F5">
-                    <div class="document-print-wrapper max-w-4xl mx-auto py-8">
-                        <div x-ref="editor"
-                            class="lesson-editor bg-white min-h-[297mm] p-16 shadow-lg rounded-lg focus:outline-none"
+                <div class="document-workspace flex-1 min-h-0 overflow-y-auto">
+                    <div class="document-print-wrapper document-page-container">
+                        <div x-ref="editor" class="lesson-editor document-page focus:outline-none"
                             style="font-size: 11pt; line-height: 1.6; font-family: Arial, sans-serif; color: #111827">
                         </div>
                     </div>
@@ -361,12 +360,13 @@
 
     <style>
         .lesson-editor .ProseMirror {
-            min-height: calc(297mm - 8rem);
+            min-height: calc(297mm - 40mm);
             outline: none;
             font-size: 11pt;
             line-height: 1.6;
             font-family: Arial, sans-serif;
             color: #111827;
+            word-break: break-word;
         }
 
         [x-cloak] {
@@ -438,6 +438,7 @@
             width: 100%;
             margin: 1rem 0;
             overflow: hidden;
+            max-width: 100%;
         }
 
         .lesson-editor .ProseMirror td,
@@ -564,6 +565,40 @@
             .lesson-editor .ProseMirror h3 {
                 page-break-after: avoid;
             }
+
+            .document-page-container {
+                display: block !important;
+                width: 100% !important;
+            }
+
+            .document-page {
+                width: 100% !important;
+                min-height: auto !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+        }
+
+        .document-workspace {
+            background-color: #f5f5f5;
+            padding: 32px 0;
+        }
+
+        .document-page-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .document-page {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            padding: 20mm;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+            border-radius: 2px;
+            box-sizing: border-box;
         }
     </style>
 

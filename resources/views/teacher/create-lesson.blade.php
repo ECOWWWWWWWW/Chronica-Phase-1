@@ -676,8 +676,8 @@
 
         .auto-page-break-guide {
             position: absolute;
-            left: 20mm;
-            right: 20mm;
+            left: 0;
+            right: 0;
             height: 0;
             border-top: 2px dashed #cbd5e1;
             z-index: 3;
@@ -696,6 +696,20 @@
             font-size: 11px;
             line-height: 1;
             padding: 4px 10px;
+        }
+
+        .auto-content-page-break-before {
+            position: relative;
+        }
+
+        .auto-content-page-break-before::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: -18px;
+            border-top: 1px dashed rgba(148, 163, 184, 0.5);
+            pointer-events: none;
         }
     </style>
 
@@ -880,20 +894,40 @@
 
                     this.calculatePageMeasurements();
 
-                    const pageStyles = window.getComputedStyle(pageElement);
-                    const paddingTop = parseFloat(pageStyles.paddingTop) || 0;
-
-                    const contentHeight = editorElement.scrollHeight;
+                    const pageGap = this.pageGapPx || 0;
+                    const fullPageHeight = this.pageHeightPx || 1;
                     const usablePageHeight = this.pageContentHeightPx || 1;
+                    const fullPageSpan = fullPageHeight + pageGap;
 
-                    this.pageCount = Math.max(1, Math.ceil(contentHeight / usablePageHeight));
+                    this.removeVisualPaginationElements(pageElement);
+                    this.clearAutoPaginationStyles(editorElement);
+
+                    this.applyContentAwarePagination(
+                        editorElement,
+                        usablePageHeight,
+                        fullPageHeight,
+                        pageGap,
+                        fullPageSpan
+                    );
+
+                    const contentBottom = this.getContentBottom(editorElement);
+
+                    this.pageCount = Math.max(
+                        1,
+                        Math.floor(contentBottom / fullPageSpan) + 1
+                    );
 
                     const totalHeight =
-                        (this.pageHeightPx * this.pageCount) +
-                        (this.pageGapPx * (this.pageCount - 1));
+                        (fullPageHeight * this.pageCount) +
+                        (pageGap * (this.pageCount - 1));
 
                     pageElement.style.minHeight = `${totalHeight}px`;
 
+                    this.renderVisualPages(pageElement, fullPageHeight, pageGap);
+                    this.renderAutomaticPageGuides(pageElement, fullPageHeight, pageGap);
+                },
+
+                removeVisualPaginationElements(pageElement) {
                     pageElement.querySelectorAll('.auto-page-break-guide').forEach(guide => {
                         guide.remove();
                     });
@@ -901,27 +935,133 @@
                     pageElement.querySelectorAll('.visual-page-background').forEach(page => {
                         page.remove();
                     });
+                },
 
+                clearAutoPaginationStyles(editorElement) {
+                    Array.from(editorElement.children).forEach(block => {
+                        if (block.dataset.autoPaginationMarginTop !== undefined) {
+                            block.style.marginTop = block.dataset.autoPaginationMarginTop;
+                            delete block.dataset.autoPaginationMarginTop;
+                        }
+
+                        if (block.dataset.autoPaginationMarginBottom !== undefined) {
+                            block.style.marginBottom = block.dataset.autoPaginationMarginBottom;
+                            delete block.dataset.autoPaginationMarginBottom;
+                        }
+
+                        block.classList.remove('auto-content-page-break-before');
+                    });
+                },
+
+                saveOriginalBlockMargins(block) {
+                    if (block.dataset.autoPaginationMarginTop === undefined) {
+                        block.dataset.autoPaginationMarginTop = block.style.marginTop || '';
+                    }
+
+                    if (block.dataset.autoPaginationMarginBottom === undefined) {
+                        block.dataset.autoPaginationMarginBottom = block.style.marginBottom || '';
+                    }
+                },
+
+                applyContentAwarePagination(editorElement, usablePageHeight, fullPageHeight, pageGap, fullPageSpan) {
+                    const blocks = Array.from(editorElement.children).filter(block => {
+                        return !block.classList.contains('visual-page-background') &&
+                            !block.classList.contains('auto-page-break-guide');
+                    });
+
+                    blocks.forEach(block => {
+                        const blockTop = block.offsetTop;
+                        const blockHeight = block.offsetHeight;
+
+                        if (blockHeight <= 0) return;
+
+                        const currentPageIndex = Math.floor(blockTop / fullPageSpan);
+                        const currentPageStart = currentPageIndex * fullPageSpan;
+                        const currentPageContentBottom = currentPageStart + usablePageHeight;
+                        const nextPageContentStart = (currentPageIndex + 1) * fullPageSpan;
+
+                        const blockBottom = blockTop + blockHeight;
+
+                        const isManualPageBreak =
+                            block.classList.contains('page-break') ||
+                            block.dataset.pageBreak === 'true';
+
+                        if (isManualPageBreak) {
+                            const pushAmount = nextPageContentStart - blockBottom;
+
+                            if (pushAmount > 0) {
+                                this.saveOriginalBlockMargins(block);
+
+                                const currentMarginBottom = parseFloat(window.getComputedStyle(block)
+                                    .marginBottom) || 0;
+
+                                block.style.marginBottom = `${currentMarginBottom + pushAmount}px`;
+                                block.classList.add('auto-content-page-break-before');
+                            }
+
+                            return;
+                        }
+
+                        const blockIsTooTallForOnePage = blockHeight >= usablePageHeight * 0.9;
+
+                        if (blockIsTooTallForOnePage) {
+                            return;
+                        }
+
+                        const blockCrossesPageBoundary = blockBottom > currentPageContentBottom;
+                        const blockIsNotAlreadyAtPageTop = blockTop > currentPageStart + 8;
+
+                        if (blockCrossesPageBoundary && blockIsNotAlreadyAtPageTop) {
+                            const pushAmount = nextPageContentStart - blockTop;
+
+                            if (pushAmount > 0) {
+                                this.saveOriginalBlockMargins(block);
+
+                                const currentMarginTop = parseFloat(window.getComputedStyle(block).marginTop) || 0;
+
+                                block.style.marginTop = `${currentMarginTop + pushAmount}px`;
+                                block.classList.add('auto-content-page-break-before');
+                            }
+                        }
+                    });
+                },
+
+                getContentBottom(editorElement) {
+                    const blocks = Array.from(editorElement.children);
+
+                    if (!blocks.length) {
+                        return editorElement.scrollHeight;
+                    }
+
+                    return Math.max(
+                        editorElement.scrollHeight,
+                        ...blocks.map(block => block.offsetTop + block.offsetHeight)
+                    );
+                },
+
+                renderVisualPages(pageElement, fullPageHeight, pageGap) {
                     for (let page = 0; page < this.pageCount; page++) {
                         const visualPage = document.createElement('div');
 
                         visualPage.className = 'visual-page-background';
-                        visualPage.style.top = `${page * (this.pageHeightPx + this.pageGapPx)}px`;
+                        visualPage.style.top = `${page * (fullPageHeight + pageGap)}px`;
 
                         visualPage.innerHTML = `
             <span class="visual-page-label">Page ${page + 1}</span>
         `;
 
-                        pageElement.prepend(visualPage);
+                        pageElement.appendChild(visualPage);
                     }
+                },
 
+                renderAutomaticPageGuides(pageElement, fullPageHeight, pageGap) {
                     for (let page = 1; page < this.pageCount; page++) {
                         const guide = document.createElement('div');
 
                         guide.className = 'auto-page-break-guide';
                         guide.innerHTML = `<span>Page ${page + 1}</span>`;
 
-                        guide.style.top = `${paddingTop + usablePageHeight * page + this.pageGapPx * page}px`;
+                        guide.style.top = `${page * (fullPageHeight + pageGap)}px`;
 
                         pageElement.appendChild(guide);
                     }
@@ -1085,6 +1225,8 @@
                         .focus()
                         .addRowAfter()
                         .run();
+
+                    this.schedulePaginationUpdate();
                 },
 
                 addTableColumn() {
@@ -1095,6 +1237,8 @@
                         .focus()
                         .addColumnAfter()
                         .run();
+
+                    this.schedulePaginationUpdate();
                 },
 
                 deleteTableRow() {
@@ -1105,6 +1249,8 @@
                         .focus()
                         .deleteRow()
                         .run();
+
+                    this.schedulePaginationUpdate();
                 },
 
                 deleteTableColumn() {
@@ -1115,6 +1261,8 @@
                         .focus()
                         .deleteColumn()
                         .run();
+
+                    this.schedulePaginationUpdate();
                 },
 
                 deleteTable() {
@@ -1125,6 +1273,8 @@
                         .focus()
                         .deleteTable()
                         .run();
+
+                    this.schedulePaginationUpdate();
                 },
 
                 insertPageBreak() {
@@ -1322,6 +1472,7 @@
                 handleInsertAISuggestion() {
                     window.editor?.chain().focus().insertContent(this.aiSuggestion).run();
                     this.isAIModalOpen = false;
+                    this.schedulePaginationUpdate();
                 },
 
                 copySuggestion() {

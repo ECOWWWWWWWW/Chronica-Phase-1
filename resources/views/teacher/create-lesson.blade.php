@@ -603,6 +603,8 @@
                 padding: 0 !important;
                 box-shadow: none !important;
                 border-radius: 0 !important;
+                background: white !important;
+                overflow: visible !important;
             }
 
             .lesson-editor .ProseMirror .page-break {
@@ -619,6 +621,8 @@
                 display: none !important;
             }
 
+            .visual-page-background,
+            .visual-page-label,
             .auto-page-break-guide {
                 display: none !important;
             }
@@ -638,13 +642,36 @@
         .document-page {
             width: 210mm;
             min-height: 297mm;
-            background: white;
+            background: transparent;
             padding: 20mm;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
-            border-radius: 2px;
             box-sizing: border-box;
             position: relative;
-            overflow: hidden;
+            overflow: visible;
+        }
+
+        .visual-page-background {
+            position: absolute;
+            left: 0;
+            width: 210mm;
+            height: 297mm;
+            background: white;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+            border-radius: 2px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .visual-page-label {
+            position: absolute;
+            right: -72px;
+            top: 12px;
+            font-size: 12px;
+            color: #6b7280;
+            background: #f9fafb;
+            border: 1px solid #d1d5db;
+            border-radius: 999px;
+            padding: 4px 10px;
+            white-space: nowrap;
         }
 
         .auto-page-break-guide {
@@ -653,7 +680,7 @@
             right: 20mm;
             height: 0;
             border-top: 2px dashed #cbd5e1;
-            z-index: 1;
+            z-index: 3;
             pointer-events: none;
         }
 
@@ -699,6 +726,7 @@
                 pageCount: 1,
                 pageHeightPx: 0,
                 pageContentHeightPx: 0,
+                pageGapPx: 32,
                 paginationObserver: null,
                 paginationTimer: null,
 
@@ -854,19 +882,38 @@
 
                     const pageStyles = window.getComputedStyle(pageElement);
                     const paddingTop = parseFloat(pageStyles.paddingTop) || 0;
-                    const paddingBottom = parseFloat(pageStyles.paddingBottom) || 0;
 
                     const contentHeight = editorElement.scrollHeight;
-
                     const usablePageHeight = this.pageContentHeightPx || 1;
 
                     this.pageCount = Math.max(1, Math.ceil(contentHeight / usablePageHeight));
 
-                    pageElement.style.minHeight = `${this.pageHeightPx * this.pageCount}px`;
+                    const totalHeight =
+                        (this.pageHeightPx * this.pageCount) +
+                        (this.pageGapPx * (this.pageCount - 1));
+
+                    pageElement.style.minHeight = `${totalHeight}px`;
 
                     pageElement.querySelectorAll('.auto-page-break-guide').forEach(guide => {
                         guide.remove();
                     });
+
+                    pageElement.querySelectorAll('.visual-page-background').forEach(page => {
+                        page.remove();
+                    });
+
+                    for (let page = 0; page < this.pageCount; page++) {
+                        const visualPage = document.createElement('div');
+
+                        visualPage.className = 'visual-page-background';
+                        visualPage.style.top = `${page * (this.pageHeightPx + this.pageGapPx)}px`;
+
+                        visualPage.innerHTML = `
+            <span class="visual-page-label">Page ${page + 1}</span>
+        `;
+
+                        pageElement.prepend(visualPage);
+                    }
 
                     for (let page = 1; page < this.pageCount; page++) {
                         const guide = document.createElement('div');
@@ -874,7 +921,7 @@
                         guide.className = 'auto-page-break-guide';
                         guide.innerHTML = `<span>Page ${page + 1}</span>`;
 
-                        guide.style.top = `${paddingTop + usablePageHeight * page}px`;
+                        guide.style.top = `${paddingTop + usablePageHeight * page + this.pageGapPx * page}px`;
 
                         pageElement.appendChild(guide);
                     }

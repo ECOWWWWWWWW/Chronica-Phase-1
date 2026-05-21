@@ -383,6 +383,7 @@
         .lesson-editor .ProseMirror p {
             margin: 0 0 0.75rem;
             min-height: 1.6em;
+            position: relative;
         }
 
         .lesson-editor .ProseMirror h1 {
@@ -806,17 +807,33 @@
                         content: this.initialContent || this.defaultEditorContent(),
                         editorProps: {
                             handleKeyDown: (view, event) => {
-                                if (event.key !== 'Tab' || !window.editor?.isActive('listItem')) {
-                                    return false;
+                                if (event.key === 'Enter' && !event.shiftKey) {
+                                    if (this.shouldAutoPageBreakOnEnter()) {
+                                        event.preventDefault();
+
+                                        window.editor
+                                            .chain()
+                                            .focus()
+                                            .insertPageBreak()
+                                            .run();
+
+                                        this.schedulePaginationUpdate();
+
+                                        return true;
+                                    }
                                 }
 
-                                event.preventDefault();
+                                if (event.key === 'Tab' && window.editor?.isActive('listItem')) {
+                                    event.preventDefault();
 
-                                if (event.shiftKey) {
-                                    return window.editor.chain().focus().liftListItem('listItem').run();
+                                    if (event.shiftKey) {
+                                        return window.editor.chain().focus().liftListItem('listItem').run();
+                                    }
+
+                                    return window.editor.chain().focus().sinkListItem('listItem').run();
                                 }
 
-                                return window.editor.chain().focus().sinkListItem('listItem').run();
+                                return false;
                             },
                         },
                         onSelectionUpdate: () => {
@@ -884,6 +901,54 @@
                     this.paginationTimer = setTimeout(() => {
                         this.updatePaginationGuides();
                     }, 80);
+                },
+                shouldAutoPageBreakOnEnter() {
+                    if (!window.editor) return false;
+
+                    const pageElement = this.$refs.editor;
+                    const editorElement = pageElement?.querySelector('.ProseMirror');
+
+                    if (!pageElement || !editorElement) return false;
+
+                    this.calculatePageMeasurements();
+
+                    const selection = window.editor.state.selection;
+                    const cursorDom = window.editor.view.domAtPos(selection.from);
+
+                    let node = cursorDom.node;
+
+                    if (node.nodeType === Node.TEXT_NODE) {
+                        node = node.parentElement;
+                    }
+
+                    if (!node || !node.closest) return false;
+
+                    const block = node.closest('p, h1, h2, h3, ul, ol, table, div[data-page-break]');
+
+                    if (!block || !editorElement.contains(block)) return false;
+
+                    const blockRect = block.getBoundingClientRect();
+                    const editorRect = editorElement.getBoundingClientRect();
+
+                    const cursorApproxTop = blockRect.top - editorRect.top;
+                    const cursorApproxBottom = blockRect.bottom - editorRect.top;
+
+                    const usablePageHeight = this.pageContentHeightPx || 1;
+                    const fullPageHeight = this.pageHeightPx || 1;
+                    const pageGap = this.pageGapPx || 0;
+                    const pageSpan = fullPageHeight + pageGap;
+
+                    const currentPageIndex = Math.floor(cursorApproxTop / pageSpan);
+                    const currentPageStart = currentPageIndex * pageSpan;
+                    const currentPageContentBottom = currentPageStart + usablePageHeight;
+                    const nextPageStart = (currentPageIndex + 1) * pageSpan;
+
+                    const isNearPageEnd = cursorApproxBottom >= currentPageContentBottom - 24;
+                    const isInsideGap =
+                        cursorApproxTop >= currentPageContentBottom &&
+                        cursorApproxTop < nextPageStart;
+
+                    return isNearPageEnd || isInsideGap;
                 },
 
                 updatePaginationGuides() {
@@ -969,22 +1034,30 @@
                             !block.classList.contains('auto-page-break-guide');
                     });
 
-                    blocks.forEach(block => {
+                    for (const block of blocks) {
+                        const computedStyle = window.getComputedStyle(block);
+
+                        const marginTop = parseFloat(computedStyle.marginTop) || 0;
+                        const marginBottom = parseFloat(computedStyle.marginBottom) || 0;
+
                         const blockTop = block.offsetTop;
                         const blockHeight = block.offsetHeight;
+                        const blockBottom = blockTop + blockHeight + marginBottom;
 
-                        if (blockHeight <= 0) return;
+                        if (blockHeight <= 0 && marginBottom <= 0) continue;
 
                         const currentPageIndex = Math.floor(blockTop / fullPageSpan);
                         const currentPageStart = currentPageIndex * fullPageSpan;
                         const currentPageContentBottom = currentPageStart + usablePageHeight;
                         const nextPageContentStart = (currentPageIndex + 1) * fullPageSpan;
 
-                        const blockBottom = blockTop + blockHeight;
-
                         const isManualPageBreak =
                             block.classList.contains('page-break') ||
                             block.dataset.pageBreak === 'true';
+
+                        const isEmptyParagraph =
+                            block.tagName === 'P' &&
+                            block.textContent.trim() === '';
 
                         if (isManualPageBreak) {
                             const pushAmount = nextPageContentStart - blockBottom;
@@ -992,38 +1065,54 @@
                             if (pushAmount > 0) {
                                 this.saveOriginalBlockMargins(block);
 
-                                const currentMarginBottom = parseFloat(window.getComputedStyle(block)
-                                    .marginBottom) || 0;
-
-                                block.style.marginBottom = `${currentMarginBottom + pushAmount}px`;
+                                block.style.marginBottom = `${marginBottom + pushAmount}px`;
                                 block.classList.add('auto-content-page-break-before');
+
+                                void editorElement.offsetHeight;
                             }
 
-                            return;
+                            continue;
                         }
 
                         const blockIsTooTallForOnePage = blockHeight >= usablePageHeight * 0.9;
 
                         if (blockIsTooTallForOnePage) {
-                            return;
+                            continue;
                         }
 
                         const blockCrossesPageBoundary = blockBottom > currentPageContentBottom;
+
+                        const blockStartsInsideNonEditableArea =
+                            blockTop >= currentPageContentBottom &&
+                            blockTop < nextPageContentStart;
+
+                        const emptyParagraphReachesPageEnd =
+                            isEmptyParagraph &&
+                            blockBottom >= currentPageContentBottom - 4 &&
+                            blockTop < nextPageContentStart;
+
                         const blockIsNotAlreadyAtPageTop = blockTop > currentPageStart + 8;
 
-                        if (blockCrossesPageBoundary && blockIsNotAlreadyAtPageTop) {
+                        if (
+                            blockIsNotAlreadyAtPageTop &&
+                            (
+                                blockCrossesPageBoundary ||
+                                blockStartsInsideNonEditableArea ||
+                                emptyParagraphReachesPageEnd
+                            )
+                        ) {
                             const pushAmount = nextPageContentStart - blockTop;
 
                             if (pushAmount > 0) {
                                 this.saveOriginalBlockMargins(block);
 
-                                const currentMarginTop = parseFloat(window.getComputedStyle(block).marginTop) || 0;
-
-                                block.style.marginTop = `${currentMarginTop + pushAmount}px`;
+                                block.style.marginTop = `${marginTop + pushAmount}px`;
                                 block.classList.add('auto-content-page-break-before');
+
+                                void editorElement.offsetHeight;
                             }
                         }
-                    });
+                    }
                 },
 
                 getContentBottom(editorElement) {

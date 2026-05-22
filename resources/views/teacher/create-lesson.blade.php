@@ -808,8 +808,15 @@
                         editorProps: {
                             handleKeyDown: (view, event) => {
                                 if (event.key === 'Enter' && !event.shiftKey) {
+                                    if (this.skipNextEnterAutoPageBreak) {
+                                        this.skipNextEnterAutoPageBreak = false;
+                                        return false;
+                                    }
+
                                     if (this.shouldAutoPageBreakOnEnter()) {
                                         event.preventDefault();
+
+                                        this.skipNextEnterAutoPageBreak = true;
 
                                         window.editor
                                             .chain()

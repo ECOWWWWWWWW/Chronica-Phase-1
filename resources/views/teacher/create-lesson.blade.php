@@ -974,27 +974,43 @@
                     this.isNormalizingPastedContent = true;
 
                     setTimeout(() => {
-                        this.splitOversizedParagraphs();
+                        const maxSplitPasses = 6;
+                        let splitPass = 0;
 
-                        const maxPasses = 12;
-                        let pass = 0;
+                        const runSplitPass = () => {
+                            splitPass++;
 
-                        const runPass = () => {
-                            pass++;
+                            const splitParagraph = this.splitOversizedParagraphs();
+                            const splitTableRow = this.splitOversizedTableRows();
+                            const splitTable = this.splitOversizedTables();
 
-                            const inserted = this.insertPageBreakBeforeOverflowingBlock();
-
-                            this.schedulePaginationUpdate();
-
-                            if (inserted && pass < maxPasses) {
-                                setTimeout(runPass, 120);
+                            if ((splitParagraph || splitTableRow || splitTable) && splitPass < maxSplitPasses) {
+                                setTimeout(runSplitPass, 120);
                                 return;
                             }
 
-                            this.isNormalizingPastedContent = false;
+                            const maxPageBreakPasses = 16;
+                            let pageBreakPass = 0;
+
+                            const runPageBreakPass = () => {
+                                pageBreakPass++;
+
+                                const inserted = this.insertPageBreakBeforeOverflowingBlock();
+
+                                this.schedulePaginationUpdate();
+
+                                if (inserted && pageBreakPass < maxPageBreakPasses) {
+                                    setTimeout(runPageBreakPass, 120);
+                                    return;
+                                }
+
+                                this.isNormalizingPastedContent = false;
+                            };
+
+                            setTimeout(runPageBreakPass, 120);
                         };
 
-                        setTimeout(runPass, 120);
+                        runSplitPass();
                     }, 80);
                 },
 
@@ -1058,6 +1074,267 @@
                     }
 
                     return didSplit;
+                },
+
+                splitOversizedTables() {
+                    if (!window.editor) return false;
+
+                    const pageElement = this.$refs.editor;
+                    const editorElement = pageElement?.querySelector('.ProseMirror');
+
+                    if (!pageElement || !editorElement) return false;
+
+                    this.calculatePageMeasurements();
+
+                    const usablePageHeight = this.pageContentHeightPx || 1;
+                    const maxTableHeight = usablePageHeight * 0.75;
+                    const maxChunkHeight = usablePageHeight * 0.70;
+
+                    const tables = Array.from(editorElement.children).filter(block => {
+                        return block.tagName === 'TABLE' && block.offsetHeight > maxTableHeight;
+                    });
+
+                    for (const table of tables) {
+                        const tablePosition = window.editor.view.posAtDOM(table, 0);
+                        const tableNode = window.editor.state.doc.nodeAt(tablePosition);
+
+                        if (!tableNode || tableNode.type.name !== 'table') {
+                            continue;
+                        }
+
+                        const tableJson = tableNode.toJSON();
+                        const tableRows = tableJson.content || [];
+
+                        if (tableRows.length <= 2) {
+                            continue;
+                        }
+
+                        const domRows = Array.from(table.querySelectorAll('tr'));
+
+                        if (!domRows.length) {
+                            continue;
+                        }
+
+                        const firstRowIsHeader =
+                            tableRows[0]?.content?.every(cell => cell.type === 'tableHeader') ?? false;
+
+                        const headerRow = firstRowIsHeader ? tableRows[0] : null;
+                        const bodyRows = firstRowIsHeader ? tableRows.slice(1) : tableRows;
+                        const bodyDomRows = firstRowIsHeader ? domRows.slice(1) : domRows;
+
+                        const tableChunks = [];
+                        let currentChunk = [];
+                        let currentHeight = headerRow ? domRows[0].offsetHeight : 0;
+
+                        bodyRows.forEach((row, index) => {
+                            const domRow = bodyDomRows[index];
+                            const rowHeight = domRow?.offsetHeight || 40;
+
+                            const wouldExceedLimit =
+                                currentChunk.length > 0 &&
+                                currentHeight + rowHeight > maxChunkHeight;
+
+                            if (wouldExceedLimit) {
+                                tableChunks.push(currentChunk);
+                                currentChunk = [];
+                                currentHeight = headerRow ? domRows[0].offsetHeight : 0;
+                            }
+
+                            currentChunk.push(row);
+                            currentHeight += rowHeight;
+                        });
+
+                        if (currentChunk.length > 0) {
+                            tableChunks.push(currentChunk);
+                        }
+
+                        if (tableChunks.length <= 1) {
+                            continue;
+                        }
+
+                        const replacementTables = [];
+
+                        tableChunks.forEach((chunkRows, chunkIndex) => {
+                            const rowsForTable = [];
+
+                            if (headerRow) {
+                                rowsForTable.push(headerRow);
+                            }
+
+                            rowsForTable.push(...chunkRows);
+
+                            replacementTables.push({
+                                type: 'table',
+                                content: rowsForTable,
+                            });
+
+                            if (chunkIndex < tableChunks.length - 1) {
+                                replacementTables.push({
+                                    type: 'pageBreak',
+                                });
+                            }
+                        });
+
+                        window.editor
+                            .chain()
+                            .focus()
+                            .insertContentAt({
+                                    from: tablePosition,
+                                    to: tablePosition + tableNode.nodeSize,
+                                },
+                                replacementTables
+                            )
+                            .run();
+
+                        return true;
+                    }
+
+                    return false;
+                },
+
+                splitOversizedTableRows() {
+                    if (!window.editor) return false;
+
+                    const pageElement = this.$refs.editor;
+                    const editorElement = pageElement?.querySelector('.ProseMirror');
+
+                    if (!pageElement || !editorElement) return false;
+
+                    this.calculatePageMeasurements();
+
+                    const usablePageHeight = this.pageContentHeightPx || 1;
+                    const maxRowHeight = usablePageHeight * 0.65;
+
+                    const tables = Array.from(editorElement.children).filter(block => {
+                        return block.tagName === 'TABLE';
+                    });
+
+                    for (const table of tables) {
+                        const tablePosition = window.editor.view.posAtDOM(table, 0);
+                        const tableNode = window.editor.state.doc.nodeAt(tablePosition);
+
+                        if (!tableNode || tableNode.type.name !== 'table') {
+                            continue;
+                        }
+
+                        const tableJson = tableNode.toJSON();
+                        const tableRows = tableJson.content || [];
+                        const domRows = Array.from(table.querySelectorAll('tr'));
+
+                        if (!tableRows.length || !domRows.length) {
+                            continue;
+                        }
+
+                        for (let rowIndex = 0; rowIndex < domRows.length; rowIndex++) {
+                            const domRow = domRows[rowIndex];
+                            const rowJson = tableRows[rowIndex];
+
+                            if (!rowJson || domRow.offsetHeight <= maxRowHeight) {
+                                continue;
+                            }
+
+                            const cells = rowJson.content || [];
+
+                            if (!cells.length) {
+                                continue;
+                            }
+
+                            const cellTexts = cells.map(cell => this.extractTextFromTableCell(cell));
+                            const longestTextLength = Math.max(...cellTexts.map(text => text.length));
+
+                            if (longestTextLength < 250) {
+                                continue;
+                            }
+
+                            const splitCellTexts = cellTexts.map(text => {
+                                if (!text.trim()) {
+                                    return [''];
+                                }
+
+                                return this.splitTextIntoReadableChunks(text, 350);
+                            });
+
+                            const maxParts = Math.max(...splitCellTexts.map(parts => parts.length));
+
+                            if (maxParts <= 1) {
+                                continue;
+                            }
+
+                            const newRows = [];
+
+                            for (let partIndex = 0; partIndex < maxParts; partIndex++) {
+                                const newCells = cells.map((cell, cellIndex) => {
+                                    const cellType = cell.type || 'tableCell';
+                                    const cellAttrs = cell.attrs || {};
+                                    const textPart = splitCellTexts[cellIndex][partIndex] || '';
+
+                                    return {
+                                        type: cellType,
+                                        attrs: cellAttrs,
+                                        content: [{
+                                            type: 'paragraph',
+                                            content: textPart ? [{
+                                                type: 'text',
+                                                text: textPart,
+                                            }, ] : [],
+                                        }, ],
+                                    };
+                                });
+
+                                newRows.push({
+                                    type: 'tableRow',
+                                    content: newCells,
+                                });
+                            }
+
+                            const newTableRows = [
+                                ...tableRows.slice(0, rowIndex),
+                                ...newRows,
+                                ...tableRows.slice(rowIndex + 1),
+                            ];
+
+                            const replacementTable = {
+                                type: 'table',
+                                content: newTableRows,
+                            };
+
+                            window.editor
+                                .chain()
+                                .focus()
+                                .insertContentAt({
+                                        from: tablePosition,
+                                        to: tablePosition + tableNode.nodeSize,
+                                    },
+                                    replacementTable
+                                )
+                                .run();
+
+                            return true;
+                        }
+                    }
+
+                    return false;
+                },
+
+                extractTextFromTableCell(cell) {
+                    const pieces = [];
+
+                    const walk = node => {
+                        if (!node) return;
+
+                        if (node.type === 'text' && node.text) {
+                            pieces.push(node.text);
+                            return;
+                        }
+
+                        if (Array.isArray(node.content)) {
+                            node.content.forEach(child => walk(child));
+                        }
+                    };
+
+                    walk(cell);
+
+                    return pieces.join(' ').replace(/\s+/g, ' ').trim();
                 },
 
                 splitTextIntoReadableChunks(text, maxLength = 650) {

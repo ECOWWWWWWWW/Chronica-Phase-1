@@ -15,6 +15,8 @@ Route::middleware(['auth', 'teacher'])->group(function () {
 
     Route::get('/dashboard', [LessonController::class, 'index'])->name('dashboard');
     Route::get('/lesson', [LessonController::class, 'create'])->name('lesson.create-lesson');
+    Route::post('/lesson/create-from-template', [LessonController::class, 'createFromTemplate'])
+        ->name('lesson.create-from-template');
     Route::post('/lesson/template-upload', [LessonController::class, 'uploadTemplate'])->name('lesson.template-upload');
     Route::get('/lesson-draft', [LessonController::class, 'draft'])->name('lesson.draft');
     Route::get('/lesson-dll', [LessonController::class, 'dll'])->name('lesson.dll');
@@ -25,6 +27,7 @@ Route::middleware(['auth', 'teacher'])->group(function () {
     Route::patch('/lesson/{lesson}', [LessonController::class, 'update'])->name('lesson.update');
 
 
+
     Route::get('/notifications', [LessonController::class, 'notifications'])->name('notifications.index');
     Route::get('/settings', [LessonController::class, 'settings'])->name('settings');
 
@@ -32,6 +35,10 @@ Route::middleware(['auth', 'teacher'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+
+
+
 
 
 Route::middleware(['auth', 'admin'])->group(function () {
@@ -52,5 +59,6 @@ Route::middleware(['auth', 'school_head'])->group(function () {
     Route::get('/head/dashboard', [AdminController::class, 'head'])->name('dashboard');
     Route::get('/school-head/settings', [ProfileController::class, 'headSettings'])->name('dashboard');
 });
-
+Route::post('/lesson/{lesson}/onlyoffice/callback', [LessonController::class, 'onlyOfficeCallback'])
+    ->name('lesson.onlyoffice.callback');
 require __DIR__ . '/auth.php';

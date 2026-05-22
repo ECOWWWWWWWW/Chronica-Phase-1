@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Chronica</title>
 
     <!-- Tailwind -->
@@ -42,7 +42,11 @@
             @endif
 
             <!-- Page Content -->
-            <main class="flex-1 min-h-0 overflow-hidden @hasSection('fullwidth') p-0 @else p-6 @endif">
+            <main class="flex-1 min-h-0 overflow-hidden @hasSection('fullwidth')
+p-0
+@else
+p-6
+@endif">
                 @yield('content')
             </main>
 

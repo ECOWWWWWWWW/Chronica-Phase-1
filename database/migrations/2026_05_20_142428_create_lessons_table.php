@@ -25,6 +25,12 @@ return new class extends Migration
             $table->string('grade_level')->nullable();
             $table->longText('content')->nullable();
 
+            // ONLYOFFICE document file details
+            $table->string('file_path')->nullable();
+            $table->string('file_name')->nullable();
+            $table->string('file_type')->default('docx');
+            $table->string('document_key')->nullable();
+
             // Approval status
             $table->enum('status', [
                 'draft',

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\User;
 
 class Lesson extends Model
 {
@@ -12,6 +13,13 @@ class Lesson extends Model
         'subject',
         'grade_level',
         'content',
+
+        // ONLYOFFICE fields
+        'file_path',
+        'file_name',
+        'file_type',
+        'document_key',
+
         'status',
         'remarks',
         'submitted_at',

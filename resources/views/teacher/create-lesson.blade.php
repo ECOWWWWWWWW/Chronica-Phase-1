@@ -659,7 +659,46 @@
                 handleTemplateUpload() {
                     const input = document.createElement('input');
                     input.type = 'file';
-                    input.accept = '.docx,.doc,.txt';
+                    input.accept = '.docx';
+
+                    input.addEventListener('change', async () => {
+                        const file = input.files?.[0];
+
+                        if (!file) return;
+
+                        const formData = new FormData();
+                        formData.append('template', file);
+                        formData.append('title', this.documentTitle || 'Untitled Lesson Plan');
+
+                        try {
+                            this.isSaving = true;
+
+                            const response = await fetch('{{ route('lesson.template-upload') }}', {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')
+                                        .content,
+                                    'Accept': 'application/json',
+                                },
+                                body: formData,
+                            });
+
+                            const data = await response.json();
+
+                            if (!response.ok) {
+                                console.error(data);
+                                throw new Error(data.message || 'Upload failed.');
+                            }
+
+                            window.location.href = data.edit_url;
+                        } catch (error) {
+                            console.error(error);
+                            alert('Template upload failed. Please upload a valid DOCX file.');
+                        } finally {
+                            this.isSaving = false;
+                        }
+                    });
+
                     input.click();
                 },
 

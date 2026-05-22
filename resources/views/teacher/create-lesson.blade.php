@@ -744,6 +744,8 @@
                 pageGapPx: 32,
                 paginationObserver: null,
                 paginationTimer: null,
+                skipNextEnterAutoPageBreak: false,
+                isNormalizingPastedContent: false,
 
                 init() {
                     setInterval(() => {
@@ -839,6 +841,14 @@
 
                                     return window.editor.chain().focus().sinkListItem('listItem').run();
                                 }
+
+                                return false;
+                            },
+
+                            handlePaste: () => {
+                                setTimeout(() => {
+                                    this.normalizePastedContentPagination();
+                                }, 120);
 
                                 return false;
                             },
@@ -956,6 +966,238 @@
                         cursorApproxTop < nextPageStart;
 
                     return isNearPageEnd || isInsideGap;
+                },
+
+                normalizePastedContentPagination() {
+                    if (this.isNormalizingPastedContent || !window.editor) return;
+
+                    this.isNormalizingPastedContent = true;
+
+                    setTimeout(() => {
+                        this.splitOversizedParagraphs();
+
+                        const maxPasses = 12;
+                        let pass = 0;
+
+                        const runPass = () => {
+                            pass++;
+
+                            const inserted = this.insertPageBreakBeforeOverflowingBlock();
+
+                            this.schedulePaginationUpdate();
+
+                            if (inserted && pass < maxPasses) {
+                                setTimeout(runPass, 120);
+                                return;
+                            }
+
+                            this.isNormalizingPastedContent = false;
+                        };
+
+                        setTimeout(runPass, 120);
+                    }, 80);
+                },
+
+                splitOversizedParagraphs() {
+                    if (!window.editor) return false;
+
+                    const pageElement = this.$refs.editor;
+                    const editorElement = pageElement?.querySelector('.ProseMirror');
+
+                    if (!pageElement || !editorElement) return false;
+
+                    this.calculatePageMeasurements();
+
+                    const usablePageHeight = this.pageContentHeightPx || 1;
+                    const maxParagraphHeight = usablePageHeight * 0.65;
+
+                    const paragraphs = Array.from(editorElement.children).filter(block => {
+                        return block.tagName === 'P' &&
+                            block.textContent.trim().length > 300 &&
+                            block.offsetHeight > maxParagraphHeight;
+                    });
+
+                    let didSplit = false;
+
+                    for (const paragraph of paragraphs) {
+                        const text = paragraph.textContent.trim();
+
+                        if (!text) continue;
+
+                        const chunks = this.splitTextIntoReadableChunks(text, 650);
+
+                        if (chunks.length <= 1) continue;
+
+                        const position = window.editor.view.posAtDOM(paragraph, 0);
+                        const node = window.editor.state.doc.nodeAt(position);
+
+                        if (!node) continue;
+
+                        const replacementContent = chunks.map(chunk => ({
+                            type: 'paragraph',
+                            content: [{
+                                type: 'text',
+                                text: chunk,
+                            }, ],
+                        }));
+
+                        window.editor
+                            .chain()
+                            .focus()
+                            .insertContentAt({
+                                    from: position,
+                                    to: position + node.nodeSize,
+                                },
+                                replacementContent
+                            )
+                            .run();
+
+                        didSplit = true;
+
+                        break;
+                    }
+
+                    return didSplit;
+                },
+
+                splitTextIntoReadableChunks(text, maxLength = 650) {
+                    const sentences = text
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                        .match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
+
+                    const chunks = [];
+                    let currentChunk = '';
+
+                    sentences.forEach(sentence => {
+                        const cleanSentence = sentence.trim();
+
+                        if (!cleanSentence) return;
+
+                        if ((currentChunk + ' ' + cleanSentence).trim().length <= maxLength) {
+                            currentChunk = (currentChunk + ' ' + cleanSentence).trim();
+                            return;
+                        }
+
+                        if (currentChunk) {
+                            chunks.push(currentChunk);
+                        }
+
+                        if (cleanSentence.length > maxLength) {
+                            const words = cleanSentence.split(' ');
+                            let wordChunk = '';
+
+                            words.forEach(word => {
+                                if ((wordChunk + ' ' + word).trim().length <= maxLength) {
+                                    wordChunk = (wordChunk + ' ' + word).trim();
+                                } else {
+                                    if (wordChunk) {
+                                        chunks.push(wordChunk);
+                                    }
+
+                                    wordChunk = word;
+                                }
+                            });
+
+                            currentChunk = wordChunk;
+                        } else {
+                            currentChunk = cleanSentence;
+                        }
+                    });
+
+                    if (currentChunk) {
+                        chunks.push(currentChunk);
+                    }
+
+                    return chunks;
+                },
+
+                insertPageBreakBeforeOverflowingBlock() {
+                    if (!window.editor) return false;
+
+                    const pageElement = this.$refs.editor;
+                    const editorElement = pageElement?.querySelector('.ProseMirror');
+
+                    if (!pageElement || !editorElement) return false;
+
+                    this.calculatePageMeasurements();
+
+                    const usablePageHeight = this.pageContentHeightPx || 1;
+                    const fullPageHeight = this.pageHeightPx || 1;
+                    const pageGap = this.pageGapPx || 0;
+                    const pageSpan = fullPageHeight + pageGap;
+
+                    const blocks = Array.from(editorElement.children).filter(block => {
+                        return !block.classList.contains('visual-page-background') &&
+                            !block.classList.contains('auto-page-break-guide');
+                    });
+
+                    for (const block of blocks) {
+                        const isPageBreakBlock =
+                            block.classList.contains('page-break') ||
+                            block.dataset.pageBreak === 'true';
+
+                        if (isPageBreakBlock) {
+                            continue;
+                        }
+
+                        const blockTop = block.offsetTop;
+                        const blockHeight = block.offsetHeight;
+                        const blockBottom = blockTop + blockHeight;
+
+                        if (blockHeight <= 0) {
+                            continue;
+                        }
+
+                        const currentPageIndex = Math.floor(blockTop / pageSpan);
+                        const currentPageStart = currentPageIndex * pageSpan;
+                        const currentPageContentBottom = currentPageStart + usablePageHeight;
+                        const nextPageStart = (currentPageIndex + 1) * pageSpan;
+
+                        const positionInsideCurrentPage = blockTop - currentPageStart;
+                        const blockIsAtStartOfPage = positionInsideCurrentPage < 80;
+
+                        const blockIsTooTallForOnePage = blockHeight >= usablePageHeight * 0.9;
+
+                        if (blockIsTooTallForOnePage) {
+                            continue;
+                        }
+
+                        const blockCrossesPageBoundary = blockBottom > currentPageContentBottom;
+
+                        const blockStartsInsideGap =
+                            blockTop >= currentPageContentBottom &&
+                            blockTop < nextPageStart;
+
+                        if ((blockCrossesPageBoundary || blockStartsInsideGap) && !blockIsAtStartOfPage) {
+                            const previousBlock = block.previousElementSibling;
+
+                            const previousBlockIsPageBreak =
+                                previousBlock &&
+                                (
+                                    previousBlock.classList.contains('page-break') ||
+                                    previousBlock.dataset.pageBreak === 'true'
+                                );
+
+                            if (previousBlockIsPageBreak) {
+                                continue;
+                            }
+
+                            const position = window.editor.view.posAtDOM(block, 0);
+
+                            window.editor
+                                .chain()
+                                .focus()
+                                .insertContentAt(position, {
+                                    type: 'pageBreak',
+                                })
+                                .run();
+
+                            return true;
+                        }
+                    }
+
+                    return false;
                 },
 
                 updatePaginationGuides() {

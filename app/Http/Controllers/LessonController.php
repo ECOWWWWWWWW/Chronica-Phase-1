@@ -110,7 +110,7 @@ class LessonController extends Controller
             'width' => '100%',
         ];
 
-        return view('teacher.onlyoffice-editor', [
+        return view('teacher.create-lesson', [
             'lesson' => $lesson,
             'config' => $config,
         ]);

@@ -3,67 +3,34 @@
 @section('fullwidth', true)
 
 @section('content')
-    <div class="flex flex-col h-full min-h-0 overflow-hidden" style="background-color: #F5F5F5">
+    <div class="fixed left-64 right-0 top-[64px] bottom-0 overflow-hidden" style="background-color: #F5F5F5">
 
         {{-- ONLYOFFICE Editor Area --}}
-        <div class="flex-1 min-h-0">
+        <div class="absolute left-0 right-0 top-0 bottom-[60px] overflow-hidden">
             <div id="onlyoffice-editor" style="width: 100%; height: 100%;"></div>
         </div>
 
         {{-- Bottom Action Bar --}}
-        <div class="flex-none bg-white border-t border-gray-200 px-8 py-4 shadow-lg">
-            <div class="flex items-center justify-between max-w-7xl mx-auto">
+        <div
+            class="absolute left-0 right-0 bottom-0 h-[60px] bg-white border-t border-gray-200 px-6 py-2 shadow-lg z-[9999]">
+
+            <div class="flex items-center justify-between w-full h-full">
+
+                {{-- Left Side --}}
                 <div class="flex items-center space-x-2 text-sm text-gray-600">
                     <i data-lucide="file-text" class="w-4 h-4"></i>
                     <span>Document Editor</span>
                 </div>
 
-                <div class="flex items-center space-x-3">
-                    <button
-                        type="button"
-                        onclick="handleTemplateUpload()"
-                        class="flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
-                    >
+                {{-- Right Side --}}
+                <div class="flex items-center">
+                    <button type="button" onclick="handleTemplateUpload()"
+                        class="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors text-sm">
                         <i data-lucide="upload" class="w-4 h-4"></i>
                         <span>Upload Template</span>
                     </button>
-
-                    <a
-                        href="{{ route('lesson.draft') }}"
-                        class="flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
-                    >
-                        <i data-lucide="save" class="w-4 h-4"></i>
-                        <span>My Drafts</span>
-                    </a>
-
-                    <button
-                        type="button"
-                        onclick="window.print()"
-                        class="flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
-                    >
-                        <i data-lucide="printer" class="w-4 h-4"></i>
-                        <span>Print</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onclick="alert('Download PDF function will be added next.')"
-                        class="flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
-                    >
-                        <i data-lucide="download" class="w-4 h-4"></i>
-                        <span>Download PDF</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onclick="alert('Download Word function will be added next.')"
-                        class="flex items-center space-x-2 px-4 py-2 rounded-lg text-white transition-colors"
-                        style="background-color: #2563EB"
-                    >
-                        <i data-lucide="download" class="w-4 h-4"></i>
-                        <span>Download Word</span>
-                    </button>
                 </div>
+
             </div>
         </div>
     </div>
@@ -93,7 +60,8 @@
                     const response = await fetch('{{ route('lesson.template-upload') }}', {
                         method: 'POST',
                         headers: {
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')
+                                .content,
                             'Accept': 'application/json',
                         },
                         body: formData,

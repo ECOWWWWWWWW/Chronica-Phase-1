@@ -16,10 +16,15 @@
 
             <div class="flex items-center justify-between w-full h-full">
 
-                {{-- Left Side --}}
                 <div class="flex items-center space-x-2 text-sm text-gray-600">
                     <i data-lucide="file-text" class="w-4 h-4"></i>
-                    <span>Document Editor</span>
+
+                    <input id="lesson-title-input" type="text" value="{{ $lesson->title ?? 'Untitled Lesson Plan' }}"
+                        class="w-80 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        onblur="renameLesson()"
+                        onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }">
+
+                    <span id="rename-status" class="text-xs text-gray-400"></span>
                 </div>
 
                 {{-- Right Side --}}
@@ -81,6 +86,54 @@
             });
 
             input.click();
+        }
+        async function renameLesson() {
+            const input = document.getElementById('lesson-title-input');
+            const status = document.getElementById('rename-status');
+
+            if (!input || !status) return;
+
+            const title = input.value.trim();
+
+            if (!title) {
+                alert('Lesson title cannot be empty.');
+                input.value = 'Untitled Lesson Plan';
+                return;
+            }
+
+            try {
+                status.textContent = 'Saving...';
+
+                const response = await fetch('{{ route('lesson.rename', $lesson) }}', {
+                    method: 'PATCH',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        title: title,
+                    }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Rename failed.');
+                }
+
+                status.textContent = 'Saved';
+
+                window.location.reload();
+
+                setTimeout(() => {
+                    status.textContent = '';
+                }, 1500);
+            } catch (error) {
+                console.error(error);
+                status.textContent = 'Failed';
+                alert('Failed to rename lesson.');
+            }
         }
 
         if (window.lucide) {

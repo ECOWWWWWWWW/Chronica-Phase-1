@@ -62,6 +62,17 @@
                                             <i data-lucide="file-pen-line" class="w-4 h-4"></i>
                                             <span>Open</span>
                                         </a>
+                                        <form method="POST" action="{{ route('lesson.archive-lesson', $lesson) }}"
+                                            onsubmit="return confirm('Archive this draft? You can find it later in Archive.')">
+                                            @csrf
+                                            @method('PATCH')
+
+                                            <button type="submit"
+                                                class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-gray-600 text-white hover:bg-gray-700">
+                                                <i data-lucide="archive" class="w-4 h-4"></i>
+                                                <span>Archive</span>
+                                            </button>
+                                        </form>
 
                                         <form method="POST" action="{{ route('lesson.destroy', $lesson) }}"
                                             onsubmit="return confirm('Are you sure you want to delete this draft? This cannot be undone.')">

@@ -295,7 +295,35 @@ class LessonController extends Controller
 
     public function archive()
     {
-        return view('teacher.archive');
+        $lessons = Lesson::where('teacher_id', Auth::id())
+            ->where('status', 'archived')
+            ->latest()
+            ->get();
+
+        return view('teacher.archive', compact('lessons'));
+    }
+
+    public function archiveLesson(Lesson $lesson)
+    {
+        abort_unless($lesson->teacher_id === Auth::id(), 403);
+
+        Log::info('Archive button clicked', [
+            'lesson_id' => $lesson->id,
+            'old_status' => $lesson->status,
+            'teacher_id' => Auth::id(),
+        ]);
+
+        $lesson->status = 'archived';
+        $lesson->save();
+
+        Log::info('Lesson archived successfully', [
+            'lesson_id' => $lesson->id,
+            'new_status' => $lesson->fresh()->status,
+        ]);
+
+        return redirect()
+            ->route('lesson.draft')
+            ->with('success', 'Draft archived successfully.');
     }
 
     public function notifications()

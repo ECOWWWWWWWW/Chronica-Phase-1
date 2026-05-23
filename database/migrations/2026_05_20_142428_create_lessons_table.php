@@ -37,7 +37,8 @@ return new class extends Migration
                 'pending',
                 'approved',
                 'rejected',
-                'returned'
+                'returned',
+                'archived'
             ])->default('draft');
 
             // Optional admin feedback/comment

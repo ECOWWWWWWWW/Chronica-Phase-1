@@ -22,6 +22,8 @@ Route::middleware(['auth', 'teacher'])->group(function () {
     Route::get('/lesson-dll', [LessonController::class, 'dll'])->name('lesson.dll');
     Route::get('/lesson-approved', [LessonController::class, 'approved'])->name('lesson.approved');
     Route::get('/lesson-archive', [LessonController::class, 'archive'])->name('lesson.archive');
+    Route::patch('/lesson/{lesson}/archive', [LessonController::class, 'archiveLesson'])
+        ->name('lesson.archive-lesson');
     Route::post('/lesson/save', [LessonController::class, 'store'])->name('lesson.store');
     Route::get('/lesson/{lesson}/edit', [LessonController::class, 'edit'])->name('lesson.edit');
     Route::patch('/lesson/{lesson}', [LessonController::class, 'update'])->name('lesson.update');

@@ -135,6 +135,26 @@ class LessonController extends Controller
             ->route('lesson.draft')
             ->with('success', 'Draft deleted successfully.');
     }
+    public function rename(Request $request, Lesson $lesson)
+    {
+        abort_unless($lesson->teacher_id === Auth::id(), 403);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+        ]);
+
+        $title = trim($validated['title']);
+
+        $lesson->update([
+            'title' => $title,
+            'file_name' => $title . '.docx',
+        ]);
+
+        return response()->json([
+            'message' => 'Lesson title updated successfully.',
+            'lesson' => $lesson,
+        ]);
+    }
 
     public function onlyOfficeCallback(Request $request, Lesson $lesson)
     {

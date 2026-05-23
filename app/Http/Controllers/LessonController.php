@@ -220,7 +220,7 @@ class LessonController extends Controller
     {
         $lessons = Lesson::where('teacher_id', Auth::id())
             ->where('status', 'draft')
-            ->latest()
+            ->orderByDesc('updated_at')
             ->get();
 
         return view('teacher.draft', compact('lessons'));

@@ -178,7 +178,12 @@ class LessonController extends Controller
 
     public function draft()
     {
-        return view('teacher.draft');
+        $lessons = Lesson::where('teacher_id', Auth::id())
+            ->where('status', 'draft')
+            ->latest()
+            ->get();
+
+        return view('teacher.draft', compact('lessons'));
     }
 
     /**

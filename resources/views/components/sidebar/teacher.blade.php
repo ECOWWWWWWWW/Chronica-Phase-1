@@ -16,24 +16,36 @@
     <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
 
         @php
-        $menuItems = [
-            ['icon' => 'layout-dashboard', 'label' => 'Dashboard', 'path' => '/dashboard'],
-            ['icon' => 'plus', 'label' => 'Create Lesson', 'path' => '/lesson'],
-            ['icon' => 'file-text', 'label' => 'My Drafts', 'path' => '/lesson-draft'],
-            ['icon' => 'send', 'label' => 'Submitted DLLs', 'path' => '/lesson-dll'],
-            ['icon' => 'check-circle-2', 'label' => 'Approved Lessons', 'path' => '/lesson-approved'],
-            ['icon' => 'archive', 'label' => 'Archive', 'path' => '/lesson-archive'],
-            ['icon' => 'bell', 'label' => 'Notifications', 'path' => '/notifications'],
-            ['icon' => 'settings', 'label' => 'Settings', 'path' => '/settings'],
-        ];
+            $menuItems = [
+                ['icon' => 'layout-dashboard', 'label' => 'Dashboard', 'path' => '/dashboard'],
+                ['icon' => 'plus', 'label' => 'Create Lesson', 'path' => '/lesson'],
+                ['icon' => 'file-text', 'label' => 'My Drafts', 'path' => '/lesson-draft'],
+                ['icon' => 'send', 'label' => 'Submitted DLLs', 'path' => '/lesson-dll'],
+                ['icon' => 'check-circle-2', 'label' => 'Approved Lessons', 'path' => '/lesson-approved'],
+                ['icon' => 'archive', 'label' => 'Archive', 'path' => '/lesson-archive'],
+                ['icon' => 'bell', 'label' => 'Notifications', 'path' => '/notifications'],
+                ['icon' => 'settings', 'label' => 'Settings', 'path' => '/settings'],
+            ];
         @endphp
 
         @foreach ($menuItems as $item)
-        <a href="{{ $item['path'] }}"
-           class="flex items-center space-x-3 px-4 py-3 rounded-lg text-blue-100 hover:bg-blue-800 hover:text-white">
-            <i data-lucide="{{ $item['icon'] }}" class="w-5 h-5"></i>
-            <span class="text-sm">{{ $item['label'] }}</span>
-        </a>
+            @if ($item['label'] === 'Create Lesson')
+                <form method="POST" action="{{ route('lesson.create-from-template') }}">
+                    @csrf
+
+                    <button type="submit"
+                        class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-blue-100 hover:bg-blue-800 hover:text-white text-left">
+                        <i data-lucide="{{ $item['icon'] }}" class="w-5 h-5"></i>
+                        <span class="text-sm">{{ $item['label'] }}</span>
+                    </button>
+                </form>
+            @else
+                <a href="{{ $item['path'] }}"
+                    class="flex items-center space-x-3 px-4 py-3 rounded-lg text-blue-100 hover:bg-blue-800 hover:text-white">
+                    <i data-lucide="{{ $item['icon'] }}" class="w-5 h-5"></i>
+                    <span class="text-sm">{{ $item['label'] }}</span>
+                </a>
+            @endif
         @endforeach
 
     </nav>

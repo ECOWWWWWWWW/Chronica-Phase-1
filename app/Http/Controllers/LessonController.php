@@ -7,6 +7,7 @@ use App\Models\Lesson;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 class LessonController extends Controller
 {
@@ -221,11 +222,7 @@ class LessonController extends Controller
             'status' => 'draft',
         ]);
 
-        return response()->json([
-            'message' => 'Lesson created from template successfully.',
-            'lesson' => $lesson,
-            'edit_url' => route('lesson.edit', $lesson),
-        ]);
+        return redirect()->route('lesson.edit', $lesson);
     }
 
     public function uploadTemplate(Request $request)

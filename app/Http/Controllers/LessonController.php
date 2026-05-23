@@ -222,7 +222,63 @@ class LessonController extends Controller
 
     public function index()
     {
-        return view('teacher.index');
+        $teacherId = Auth::id();
+
+        $pendingCount = Lesson::where('teacher_id', $teacherId)
+            ->where('status', 'pending')
+            ->count();
+
+        $draftCount = Lesson::where('teacher_id', $teacherId)
+            ->where('status', 'draft')
+            ->count();
+
+        $approvedCount = Lesson::where('teacher_id', $teacherId)
+            ->where('status', 'approved')
+            ->count();
+
+        $revisionCount = Lesson::where('teacher_id', $teacherId)
+            ->whereIn('status', ['rejected', 'returned'])
+            ->count();
+
+        $submittedThisWeek = Lesson::where('teacher_id', $teacherId)
+            ->where('status', 'pending')
+            ->whereBetween('submitted_at', [now()->startOfWeek(), now()->endOfWeek()])
+            ->count();
+
+        $createdThisMonth = Lesson::where('teacher_id', $teacherId)
+            ->whereMonth('created_at', now()->month)
+            ->whereYear('created_at', now()->year)
+            ->count();
+
+        $approvedThisWeek = Lesson::where('teacher_id', $teacherId)
+            ->where('status', 'approved')
+            ->whereBetween('updated_at', [now()->startOfWeek(), now()->endOfWeek()])
+            ->count();
+
+        $reviewedCount = Lesson::where('teacher_id', $teacherId)
+            ->whereIn('status', ['approved', 'rejected', 'returned'])
+            ->count();
+
+        $approvalRate = $reviewedCount > 0
+            ? round(($approvedCount / $reviewedCount) * 100)
+            : 0;
+
+        $recentLessons = Lesson::where('teacher_id', $teacherId)
+            ->latest('updated_at')
+            ->take(5)
+            ->get();
+
+        return view('teacher.index', compact(
+            'pendingCount',
+            'draftCount',
+            'approvedCount',
+            'revisionCount',
+            'submittedThisWeek',
+            'createdThisMonth',
+            'approvedThisWeek',
+            'approvalRate',
+            'recentLessons'
+        ));
     }
 
     public function draft()

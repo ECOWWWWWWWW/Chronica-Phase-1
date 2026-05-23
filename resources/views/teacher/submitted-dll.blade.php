@@ -142,16 +142,5 @@
 
     </div>
 
-    <!-- Info Box -->
-    <div class="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
-
-        <h4 class="text-sm text-blue-800 mb-1">
-            Review Process Information
-        </h4>
-
-        <p class="text-sm text-gray-700">
-            Submitted lessons are typically reviewed within 2–3 business days.
-        </p>
-
-    </div>
+    
 @endsection

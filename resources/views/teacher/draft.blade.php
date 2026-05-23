@@ -9,6 +9,12 @@
                 </div>
             @endif
 
+            @if (session('error'))
+                <div class="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+                    {{ session('error') }}
+                </div>
+            @endif
+
             <div class="flex items-center justify-between mb-6">
                 <div>
                     <h1 class="text-2xl font-semibold text-gray-900">My Drafts</h1>
@@ -19,7 +25,7 @@
 
                 <form method="POST" action="{{ route('lesson.create-from-template') }}">
                     @csrf
-                    <button type="submit"
+                    <button type="submit" onclick="return confirm('Create a new lesson plan?')"
                         class="flex items-center space-x-2 px-4 py-2 rounded-lg text-white hover:opacity-90"
                         style="background-color: #2563EB">
                         <i data-lucide="plus" class="w-4 h-4"></i>
@@ -33,7 +39,6 @@
                     <thead class="bg-gray-100 border-b border-gray-200">
                         <tr>
                             <th class="text-left px-6 py-3 font-medium text-gray-700">Title</th>
-                            <th class="text-left px-6 py-3 font-medium text-gray-700">File Name</th>
                             <th class="text-left px-6 py-3 font-medium text-gray-700">Last Updated</th>
                             <th class="text-right px-6 py-3 font-medium text-gray-700">Action</th>
                         </tr>
@@ -44,10 +49,6 @@
                             <tr class="hover:bg-gray-50">
                                 <td class="px-6 py-4 text-gray-900">
                                     {{ $lesson->title ?? 'Untitled Lesson Plan' }}
-                                </td>
-
-                                <td class="px-6 py-4 text-gray-600">
-                                    {{ $lesson->file_name ?? 'No file name' }}
                                 </td>
 
                                 <td class="px-6 py-4 text-gray-600">

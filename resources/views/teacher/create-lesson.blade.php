@@ -4,6 +4,12 @@
 
 @section('content')
     <div class="fixed left-64 right-0 top-[64px] bottom-0 overflow-hidden" style="background-color: #F5F5F5">
+        @if (session('error'))
+            <div
+                class="absolute top-4 left-6 right-6 z-[99999] rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+                {{ session('error') }}
+            </div>
+        @endif
 
         {{-- ONLYOFFICE Editor Area --}}
         <div class="absolute left-0 right-0 top-0 bottom-[60px] overflow-hidden">
@@ -20,11 +26,39 @@
                     <i data-lucide="file-text" class="w-4 h-4"></i>
 
                     <input id="lesson-title-input" type="text" value="{{ $lesson->title ?? 'Untitled Lesson Plan' }}"
-                        class="w-80 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-64 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        onblur="renameLesson(true)"
+                        onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }">
+
+                    <input id="lesson-subject-input" type="text" value="{{ $lesson->subject ?? '' }}"
+                        placeholder="Subject"
+                        class="w-40 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700"
                         onblur="renameLesson()"
                         onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }">
 
+                    <input id="lesson-grade-input" type="text" value="{{ $lesson->grade_level ?? '' }}"
+                        placeholder="Grade Level"
+                        class="w-36 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700"
+                        onblur="renameLesson()"
+                        onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }">
+
+                    <input id="lesson-section-input" type="text" value="{{ $lesson->section ?? '' }}"
+                        placeholder="Section"
+                        class="w-32 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        onblur="renameLesson(false)"
+                        onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }">
+
+                    <select id="lesson-term-input"
+                        class="w-32 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700"
+                        onchange="renameLesson()">
+                        <option value="">Term</option>
+                        <option value="Term 1" @selected(($lesson->term ?? '') === 'Term 1')>Term 1</option>
+                        <option value="Term 2" @selected(($lesson->term ?? '') === 'Term 2')>Term 2</option>
+                        <option value="Term 3" @selected(($lesson->term ?? '') === 'Term 3')>Term 3</option>
+                    </select>
+
                     <span id="rename-status" class="text-xs text-gray-400"></span>
+                    <span id="details-status" class="text-xs text-gray-400"></span>
                 </div>
 
                 {{-- Right Side --}}
@@ -44,7 +78,7 @@
                     <button type="button" onclick="handleTemplateUpload()"
                         class="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors text-sm">
                         <i data-lucide="upload" class="w-4 h-4"></i>
-                        <span>Upload Template</span>
+                        <span>Upload Lesson</span>
                     </button>
                 </div>
 
@@ -99,17 +133,22 @@
 
             input.click();
         }
-        async function renameLesson() {
-            const input = document.getElementById('lesson-title-input');
+
+        async function renameLesson(shouldReload = false) {
+            const titleInput = document.getElementById('lesson-title-input');
+            const subjectInput = document.getElementById('lesson-subject-input');
+            const gradeInput = document.getElementById('lesson-grade-input');
+            const termInput = document.getElementById('lesson-term-input');
             const status = document.getElementById('rename-status');
+            const sectionInput = document.getElementById('lesson-section-input');
 
-            if (!input || !status) return;
+            if (!titleInput || !status) return;
 
-            const title = input.value.trim();
+            const title = titleInput.value.trim();
 
             if (!title) {
                 alert('Lesson title cannot be empty.');
-                input.value = 'Untitled Lesson Plan';
+                titleInput.value = 'Untitled Lesson Plan';
                 return;
             }
 
@@ -125,28 +164,37 @@
                     },
                     body: JSON.stringify({
                         title: title,
+                        subject: subjectInput ? subjectInput.value.trim() : '',
+                        grade_level: gradeInput ? gradeInput.value.trim() : '',
+                        section: sectionInput ? sectionInput.value.trim() : '',
+                        term: termInput ? termInput.value : '',
                     }),
                 });
 
                 const data = await response.json();
 
                 if (!response.ok) {
-                    throw new Error(data.message || 'Rename failed.');
+                    throw new Error(data.message || 'Update failed.');
                 }
 
                 status.textContent = 'Saved';
 
-                window.location.reload();
+                if (shouldReload) {
+                    window.location.reload();
+                    return;
+                }
 
                 setTimeout(() => {
                     status.textContent = '';
                 }, 1500);
+
             } catch (error) {
                 console.error(error);
                 status.textContent = 'Failed';
-                alert('Failed to rename lesson.');
+                alert('Failed to update lesson details.');
             }
         }
+
 
         if (window.lucide) {
             lucide.createIcons();

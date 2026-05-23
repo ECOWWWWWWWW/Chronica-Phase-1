@@ -11,8 +11,9 @@ class Lesson extends Model
         'teacher_id',
         'title',
         'subject',
+        'section',
         'grade_level',
-        'content',
+        'term',
 
         // ONLYOFFICE fields
         'file_path',

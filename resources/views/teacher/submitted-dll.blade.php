@@ -67,14 +67,15 @@
                                     </div>
                                     <div class="text-xs text-gray-600">
                                         {{ $lesson->subject ?? 'No subject' }} •
-                                        {{ $lesson->grade_level ?? 'No grade level' }}
+                                        {{ $lesson->grade_level ?? 'No grade level' }} •
+                                        {{ $lesson->section ?? 'No section' }}
                                     </div>
                                 </div>
                             </td>
 
                             <td class="py-4 px-6">
                                 <span class="px-2 py-1 rounded text-xs bg-gray-100 text-gray-900">
-                                    N/A
+                                    {{ $lesson->term }}
                                 </span>
                             </td>
 
@@ -120,8 +121,10 @@
 
                             <td class="py-4 px-6">
                                 <a href="{{ route('lesson.edit', $lesson) }}"
-                                    class="p-2 hover:bg-blue-50 rounded inline-block">
-                                    👁
+                                    class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-white hover:opacity-90"
+                                    style="background-color: #2563EB">
+                                    <i data-lucide="file-pen-line" class="w-4 h-4"></i>
+                                    <span>Open</span>
                                 </a>
                             </td>
                         </tr>

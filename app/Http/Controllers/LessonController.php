@@ -135,12 +135,17 @@ class LessonController extends Controller
             ->route('lesson.draft')
             ->with('success', 'Draft deleted successfully.');
     }
+
     public function rename(Request $request, Lesson $lesson)
     {
         abort_unless($lesson->teacher_id === Auth::id(), 403);
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
+            'subject' => ['nullable', 'string', 'max:255'],
+            'grade_level' => ['nullable', 'string', 'max:255'],
+            'section' => ['nullable', 'string', 'max:255'],
+            'term' => ['nullable', 'string', 'max:255'],
         ]);
 
         $title = trim($validated['title']);
@@ -148,10 +153,14 @@ class LessonController extends Controller
         $lesson->update([
             'title' => $title,
             'file_name' => $title . '.docx',
+            'subject' => $validated['subject'] ?? null,
+            'grade_level' => $validated['grade_level'] ?? null,
+            'section' => $validated['section'] ?? null,
+            'term' => $validated['term'] ?? null,
         ]);
 
         return response()->json([
-            'message' => 'Lesson title updated successfully.',
+            'message' => 'Lesson details updated successfully.',
             'lesson' => $lesson,
         ]);
     }
@@ -316,6 +325,28 @@ class LessonController extends Controller
     public function submitLesson(Lesson $lesson)
     {
         abort_unless($lesson->teacher_id === Auth::id(), 403);
+
+        $missing = [];
+
+        if (blank($lesson->subject)) {
+            $missing[] = 'Subject';
+        }
+
+        if (blank($lesson->grade_level)) {
+            $missing[] = 'Grade Level';
+        }
+
+        if (blank($lesson->section)) {
+            $missing[] = 'Section';
+        }
+
+        if (blank($lesson->term)) {
+            $missing[] = 'Term';
+        }
+
+        if (!empty($missing)) {
+            return back()->with('error', 'Please complete the following before submitting: ' . implode(', ', $missing) . '.');
+        }
 
         $lesson->update([
             'status' => 'pending',

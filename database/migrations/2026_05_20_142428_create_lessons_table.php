@@ -22,8 +22,10 @@ return new class extends Migration
             // Lesson details
             $table->string('title')->default('Untitled Lesson Plan');
             $table->string('subject')->nullable();
+            $table->string('section')->nullable();
             $table->string('grade_level')->nullable();
-            $table->longText('content')->nullable();
+            $table->string('term')->nullable();
+            
 
             // ONLYOFFICE document file details
             $table->string('file_path')->nullable();

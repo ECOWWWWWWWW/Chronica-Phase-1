@@ -63,6 +63,12 @@
 
                 {{-- Right Side --}}
                 <div class="flex items-center space-x-2">
+                    <a href="{{ route('lesson.draft') }}"
+                        class="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors text-sm">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                        <span>Drafts</span>
+                    </a>
+
                     <form method="POST" action="{{ route('lesson.submit', $lesson) }}"
                         onsubmit="return confirm('Submit this lesson for review? You can no longer see it in drafts after submitting.')">
                         @csrf
@@ -78,7 +84,7 @@
                     <button type="button" onclick="handleTemplateUpload()"
                         class="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors text-sm">
                         <i data-lucide="upload" class="w-4 h-4"></i>
-                        <span>Upload Lesson</span>
+                        <span>Upload Template</span>
                     </button>
                 </div>
 

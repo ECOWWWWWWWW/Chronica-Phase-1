@@ -62,11 +62,27 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::delete('/admin_profile/{id}', [AdminController::class, 'deleteUser'])->name('delete.user');
 });
 
+
+//School Head
 Route::middleware(['auth', 'school_head'])->group(function () {
 
     Route::get('/head/dashboard', [AdminController::class, 'head'])->name('dashboard');
     Route::get('/school-head/settings', [ProfileController::class, 'headSettings'])->name('dashboard');
+    Route::patch('/school-head/lesson/{lesson}/approve', [LessonController::class, 'approveLesson'])
+        ->name('school-head.lesson.approve');
+    Route::patch('/school-head/lesson/{lesson}/reject', [LessonController::class, 'rejectLesson'])
+        ->name('school-head.lesson.reject');
+
+
+    Route::get('/school-head/notifications', [LessonController::class, 'notifications'])
+        ->name('school-head.notifications.index');
 });
+
+Route::middleware(['auth'])->group(function () {
+    Route::patch('/notifications/{notification}/read', [LessonController::class, 'markNotificationAsRead'])
+        ->name('notifications.read');
+});
+
 Route::post('/lesson/{lesson}/onlyoffice/callback', [LessonController::class, 'onlyOfficeCallback'])
     ->name('lesson.onlyoffice.callback');
 require __DIR__ . '/auth.php';

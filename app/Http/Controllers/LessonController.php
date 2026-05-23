@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use App\Models\User;
+use App\Models\AppNotification;
 
 class LessonController extends Controller
 {
@@ -409,6 +411,19 @@ class LessonController extends Controller
             'submitted_at' => now(),
         ]);
 
+        $schoolHeads = User::where('role', 'school_head')->get();
+
+        foreach ($schoolHeads as $schoolHead) {
+            AppNotification::create([
+                'user_id' => $schoolHead->id,
+                'lesson_id' => $lesson->id,
+                'title' => 'New Lesson Submitted',
+                'message' => Auth::user()->fname . ' submitted "' . $lesson->title . '" for review.',
+                'type' => 'lesson_submitted',
+                'is_read' => false,
+            ]);
+        }
+
         return redirect()
             ->route('lesson.dll')
             ->with('success', 'Lesson submitted successfully.');
@@ -417,6 +432,51 @@ class LessonController extends Controller
     public function approved()
     {
         return view('teacher.approved-lesson');
+    }
+
+    public function approveLesson(Lesson $lesson)
+    {
+        abort_unless(Auth::user()->role === 'school_head', 403);
+
+        $lesson->update([
+            'status' => 'approved',
+            'approved_at' => now(),
+        ]);
+
+        AppNotification::create([
+            'user_id' => $lesson->teacher_id,
+            'lesson_id' => $lesson->id,
+            'title' => 'Lesson Approved',
+            'message' => 'Your lesson "' . $lesson->title . '" has been approved.',
+            'type' => 'lesson_approved',
+            'is_read' => false,
+        ]);
+
+        return redirect()
+            ->back()
+            ->with('success', 'Lesson approved successfully.');
+    }
+
+    public function rejectLesson(Lesson $lesson)
+    {
+        abort_unless(Auth::user()->role === 'school_head', 403);
+
+        $lesson->update([
+            'status' => 'returned',
+        ]);
+
+        AppNotification::create([
+            'user_id' => $lesson->teacher_id,
+            'lesson_id' => $lesson->id,
+            'title' => 'Lesson Returned for Revision',
+            'message' => 'Your lesson "' . $lesson->title . '" was returned for revision.',
+            'type' => 'lesson_returned',
+            'is_read' => false,
+        ]);
+
+        return redirect()
+            ->back()
+            ->with('success', 'Lesson returned for revision.');
     }
 
     public function archive()
@@ -454,7 +514,36 @@ class LessonController extends Controller
 
     public function notifications()
     {
-        return view('notifications.index');
+        $notifications = AppNotification::with('lesson')
+            ->where('user_id', Auth::id())
+            ->latest()
+            ->get();
+
+        $totalNotifications = $notifications->count();
+        $unreadNotifications = $notifications->where('is_read', false)->count();
+        $readNotifications = $notifications->where('is_read', true)->count();
+
+        return view('notifications.index', compact(
+            'notifications',
+            'totalNotifications',
+            'unreadNotifications',
+            'readNotifications'
+        ));
+    }
+
+    public function markNotificationAsRead(AppNotification $notification)
+    {
+        abort_unless($notification->user_id === Auth::id(), 403);
+
+        $notification->update([
+            'is_read' => true,
+        ]);
+
+        if ($notification->lesson_id) {
+            return redirect()->route('lesson.edit', $notification->lesson_id);
+        }
+
+        return redirect()->back();
     }
     public function settings()
     {

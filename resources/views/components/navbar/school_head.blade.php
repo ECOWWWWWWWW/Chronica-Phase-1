@@ -6,9 +6,11 @@
 
     $roleLabel = ucfirst(str_replace('-', ' ', $role));
 
+    $unreadNotifications = \App\Models\AppNotification::where('user_id', $user->id)->where('is_read', false)->count();
+
     // Generate initials safely
     $initials = collect(explode(' ', $user->lname ?? 'U'))
-        ->map(fn ($n) => strtoupper($n[0] ?? ''))
+        ->map(fn($n) => strtoupper($n[0] ?? ''))
         ->join('');
 @endphp
 
@@ -17,14 +19,10 @@
     <!-- SEARCH -->
     <div class="flex-1 max-w-2xl">
         <div class="relative">
-            <i data-lucide="search"
-               class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"></i>
 
-            <input
-                type="text"
-                placeholder="Search lessons, subjects, or resources..."
-                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
+            <input type="text" placeholder="Search lessons, subjects, or resources..."
+                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
         </div>
     </div>
 
@@ -32,19 +30,24 @@
     <div class="flex items-center space-x-6 ml-8">
 
         <!-- NOTIFICATION -->
-        <button class="relative p-2 hover:bg-gray-100 rounded-lg">
+        <a href="{{ route('school-head.notifications.index') }}" class="relative p-2 hover:bg-gray-100 rounded-lg">
             <i data-lucide="bell" class="w-6 h-6 text-gray-600"></i>
-            <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-        </button>
+            @if ($unreadNotifications > 0)
+                <span
+                    class="absolute -top-1 -right-1 min-w-5 h-5 px-1 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+                    {{ $unreadNotifications }}
+                </span>
+            @endif
+        </a>
 
         <!-- PROFILE -->
         <div class="relative" id="profileMenu">
 
-            <button onclick="toggleProfileMenu()"
-                    class="flex items-center space-x-3 p-2 hover:bg-gray-100 rounded-lg">
+            <button onclick="toggleProfileMenu()" class="flex items-center space-x-3 p-2 hover:bg-gray-100 rounded-lg">
 
                 <!-- Avatar -->
-                <div class="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-semibold">
+                <div
+                    class="w-9 h-9 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-semibold">
                     {{ $initials }}
                 </div>
 
@@ -63,22 +66,20 @@
 
             <!-- DROPDOWN -->
             <div id="profileDropdown"
-                 class="absolute right-0 mt-2 w-48 bg-white border rounded-lg shadow-lg hidden z-50">
+                class="absolute right-0 mt-2 w-48 bg-white border rounded-lg shadow-lg hidden z-50">
 
-                <a href="{{ route('profile.edit') }}"
-                   class="block px-4 py-2 text-sm hover:bg-gray-100">
+                <a href="{{ route('profile.edit') }}" class="block px-4 py-2 text-sm hover:bg-gray-100">
                     Profile
                 </a>
 
-                <a href="#"
-                   class="block px-4 py-2 text-sm hover:bg-gray-100">
+                <a href="#" class="block px-4 py-2 text-sm hover:bg-gray-100">
                     Settings
                 </a>
 
                 <hr>
 
                 <form action="{{ route('logout') }}" method="POST"
-                      class="block px-4 py-2 text-sm text-red-600 hover:bg-gray-100">
+                    class="block px-4 py-2 text-sm text-red-600 hover:bg-gray-100">
                     @csrf
                     <button type="submit" class="w-full text-left">
                         Logout

@@ -28,7 +28,19 @@
                 </div>
 
                 {{-- Right Side --}}
-                <div class="flex items-center">
+                <div class="flex items-center space-x-2">
+                    <form method="POST" action="{{ route('lesson.submit', $lesson) }}"
+                        onsubmit="return confirm('Submit this lesson for review? You can no longer see it in drafts after submitting.')">
+                        @csrf
+                        @method('PATCH')
+
+                        <button type="submit"
+                            class="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors text-sm">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>Submit</span>
+                        </button>
+                    </form>
+
                     <button type="button" onclick="handleTemplateUpload()"
                         class="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors text-sm">
                         <i data-lucide="upload" class="w-4 h-4"></i>

@@ -305,7 +305,26 @@ class LessonController extends Controller
 
     public function dll()
     {
-        return view('teacher.submitted-dll');
+        $lessons = Lesson::where('teacher_id', Auth::id())
+            ->where('status', 'pending')
+            ->orderByDesc('submitted_at')
+            ->get();
+
+        return view('teacher.submitted-dll', compact('lessons'));
+    }
+
+    public function submitLesson(Lesson $lesson)
+    {
+        abort_unless($lesson->teacher_id === Auth::id(), 403);
+
+        $lesson->update([
+            'status' => 'pending',
+            'submitted_at' => now(),
+        ]);
+
+        return redirect()
+            ->route('lesson.dll')
+            ->with('success', 'Lesson submitted successfully.');
     }
 
     public function approved()

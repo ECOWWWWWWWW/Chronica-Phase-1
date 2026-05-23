@@ -85,6 +85,18 @@
                                                 <span>Delete</span>
                                             </button>
                                         </form>
+
+                                        <form method="POST" action="{{ route('lesson.submit', $lesson) }}"
+                                            onsubmit="return confirm('Submit this lesson for review?')">
+                                            @csrf
+                                            @method('PATCH')
+
+                                            <button type="submit"
+                                                class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700">
+                                                <i data-lucide="send" class="w-4 h-4"></i>
+                                                <span>Submit</span>
+                                            </button>
+                                        </form>
                                     </div>
                                 </td>
                             </tr>

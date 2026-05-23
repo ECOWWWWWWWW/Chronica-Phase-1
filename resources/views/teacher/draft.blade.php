@@ -3,6 +3,11 @@
 @section('content')
     <div class="fixed left-64 right-0 top-16 bottom-0 overflow-y-auto" style="background-color: #F5F5F5">
         <div class="w-full max-w-7xl mx-auto p-8">
+            @if (session('success'))
+                <div class="mb-4 rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700">
+                    {{ session('success') }}
+                </div>
+            @endif
 
             <div class="flex items-center justify-between mb-6">
                 <div>
@@ -50,12 +55,26 @@
                                 </td>
 
                                 <td class="px-6 py-4 text-right">
-                                    <a href="{{ route('lesson.edit', $lesson) }}"
-                                        class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-white hover:opacity-90"
-                                        style="background-color: #2563EB">
-                                        <i data-lucide="file-pen-line" class="w-4 h-4"></i>
-                                        <span>Open</span>
-                                    </a>
+                                    <div class="flex items-center justify-end space-x-2">
+                                        <a href="{{ route('lesson.edit', $lesson) }}"
+                                            class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-white hover:opacity-90"
+                                            style="background-color: #2563EB">
+                                            <i data-lucide="file-pen-line" class="w-4 h-4"></i>
+                                            <span>Open</span>
+                                        </a>
+
+                                        <form method="POST" action="{{ route('lesson.destroy', $lesson) }}"
+                                            onsubmit="return confirm('Are you sure you want to delete this draft? This cannot be undone.')">
+                                            @csrf
+                                            @method('DELETE')
+
+                                            <button type="submit"
+                                                class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                <span>Delete</span>
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @empty

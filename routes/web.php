@@ -25,6 +25,8 @@ Route::middleware(['auth', 'teacher'])->group(function () {
     Route::post('/lesson/save', [LessonController::class, 'store'])->name('lesson.store');
     Route::get('/lesson/{lesson}/edit', [LessonController::class, 'edit'])->name('lesson.edit');
     Route::patch('/lesson/{lesson}', [LessonController::class, 'update'])->name('lesson.update');
+    Route::delete('/lesson/{lesson}', [LessonController::class, 'destroy'])
+        ->name('lesson.destroy');
 
 
 

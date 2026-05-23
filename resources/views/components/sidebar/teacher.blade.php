@@ -33,7 +33,7 @@
                 <form method="POST" action="{{ route('lesson.create-from-template') }}">
                     @csrf
 
-                    <button type="submit"
+                    <button type="submit" onclick="return confirm('Create a new lesson from the default template?')"
                         class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-blue-100 hover:bg-blue-800 hover:text-white text-left">
                         <i data-lucide="{{ $item['icon'] }}" class="w-5 h-5"></i>
                         <span class="text-sm">{{ $item['label'] }}</span>

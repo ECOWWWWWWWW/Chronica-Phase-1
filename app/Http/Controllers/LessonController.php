@@ -59,6 +59,7 @@ class LessonController extends Controller
             'grade_level' => $validated['grade_level'] ?? $lesson->grade_level,
             'content' => $validated['content'] ?? '',
             'status' => $validated['status'] ?? $lesson->status,
+            'document_key' => 'lesson-' . $lesson->id . '-' . time(),
         ]);
 
         return response()->json([
@@ -114,6 +115,25 @@ class LessonController extends Controller
             'lesson' => $lesson,
             'config' => $config,
         ]);
+    }
+
+    public function destroy(Lesson $lesson)
+    {
+        abort_unless($lesson->teacher_id === Auth::id(), 403);
+
+        if ($lesson->file_path) {
+            $filePath = storage_path('app/public/' . $lesson->file_path);
+
+            if (file_exists($filePath)) {
+                unlink($filePath);
+            }
+        }
+
+        $lesson->delete();
+
+        return redirect()
+            ->route('lesson.draft')
+            ->with('success', 'Draft deleted successfully.');
     }
 
     public function onlyOfficeCallback(Request $request, Lesson $lesson)

@@ -84,7 +84,7 @@
                     <button type="button" onclick="handleTemplateUpload()"
                         class="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors text-sm">
                         <i data-lucide="upload" class="w-4 h-4"></i>
-                        <span>Upload Template</span>
+                        <span>Upload Lesson</span>
                     </button>
                 </div>
 

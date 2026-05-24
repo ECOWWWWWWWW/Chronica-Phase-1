@@ -159,10 +159,19 @@
 
                 {{-- Actions --}}
                 <div class="flex space-x-3">
-                    <a href="{{ route('lesson.edit', $lesson) }}" class="px-4 py-2 rounded-lg text-blue-600"
+                    <a href="{{ route('lesson.view', $lesson) }}" class="px-4 py-2 rounded-lg text-blue-600"
                         style="background:#2563EB15;">
                         <i data-lucide="eye" class="w-4 h-4 inline"></i> View Details
                     </a>
+
+                    <form method="POST" action="{{ route('lesson.reuse', $lesson) }}"
+                        onsubmit="return confirm('Reuse this approved lesson as a new draft?')">
+                        @csrf
+
+                        <button type="submit" class="px-4 py-2 rounded-lg text-green-600" style="background:#10B98115;">
+                            <i data-lucide="copy" class="w-4 h-4 inline"></i> Reuse
+                        </button>
+                    </form>
 
                     <button type="button" class="px-4 py-2 rounded-lg border text-gray-700 hover:bg-gray-50">
                         <i data-lucide="download" class="w-4 h-4 inline"></i> Download PDF

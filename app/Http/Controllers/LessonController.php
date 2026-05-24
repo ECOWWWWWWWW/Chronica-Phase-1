@@ -676,6 +676,8 @@ class LessonController extends Controller
         return view('teacher.approved-lesson', compact('approvedLessons'));
     }
 
+
+
     public function approveLesson(Lesson $lesson)
     {
         abort_unless(Auth::user()->role === 'school_head', 403);
@@ -719,6 +721,59 @@ class LessonController extends Controller
         return redirect()
             ->back()
             ->with('success', 'Lesson returned for revision.');
+    }
+    
+    public function reuseLesson(Lesson $lesson)
+    {
+        abort_unless($lesson->teacher_id === Auth::id(), 403);
+
+        if ($lesson->status !== 'approved') {
+            return back()->with('error', 'Only approved lessons can be reused.');
+        }
+
+        if (! $lesson->file_path) {
+            return back()->with('error', 'This approved lesson has no document file to reuse.');
+        }
+
+        $oldFilePath = storage_path('app/public/' . $lesson->file_path);
+
+        if (! file_exists($oldFilePath)) {
+            return back()->with('error', 'The original lesson file was not found.');
+        }
+
+        $newPath = 'lessons/' . Str::uuid() . '.docx';
+        $newFilePath = storage_path('app/public/' . $newPath);
+
+        if (! is_dir(dirname($newFilePath))) {
+            mkdir(dirname($newFilePath), 0755, true);
+        }
+
+        copy($oldFilePath, $newFilePath);
+
+        $newLesson = Lesson::create([
+            'teacher_id' => Auth::id(),
+            'title' => 'Copy of ' . ($lesson->title ?? 'Untitled Lesson Plan'),
+            'subject' => $lesson->subject,
+            'section' => $lesson->section,
+            'grade_level' => $lesson->grade_level,
+            'term' => $lesson->term,
+
+            'file_path' => $newPath,
+            'file_name' => 'Copy of ' . ($lesson->file_name ?? $lesson->title . '.docx'),
+            'file_type' => $lesson->file_type ?? 'docx',
+            'document_key' => 'lesson-' . uniqid() . '-' . time(),
+
+            'status' => 'draft',
+            'remarks' => null,
+            'submitted_at' => null,
+            'approved_at' => null,
+            'approved_by' => null,
+            'e_signature' => null,
+        ]);
+
+        return redirect()
+            ->route('lesson.edit', $newLesson)
+            ->with('success', 'Approved lesson reused as a new draft.');
     }
 
     public function archive()

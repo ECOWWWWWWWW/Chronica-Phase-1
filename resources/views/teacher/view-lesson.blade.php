@@ -17,10 +17,10 @@
                 </div>
 
                 <div class="flex items-center space-x-2">
-                    <a href="{{ route('lesson.dll') }}"
+                    <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('teacher.dashboard') }}"
                         class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm">
                         <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                        <span>Back to Submitted DLLs</span>
+                        <span>Back</span>
                     </a>
                 </div>
             </div>

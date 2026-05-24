@@ -40,7 +40,7 @@
         <div class="bg-white rounded-lg p-6 shadow-md">
             <div class="text-sm text-gray-600 mb-2">Pending Revision</div>
             <div class="text-3xl text-red-600">
-                {{ collect($submittedLessons ?? [])->where('status', 'Pending Revision')->count() }}
+                {{ $lessons->where('status', 'returned')->count() }}
             </div>
         </div>
 
@@ -64,6 +64,7 @@
                         <th class="text-left py-4 px-6 text-sm text-gray-600">Date Submitted</th>
                         <th class="text-left py-4 px-6 text-sm text-gray-600">Reviewer</th>
                         <th class="text-left py-4 px-6 text-sm text-gray-600">Status</th>
+                        <th class="text-left py-4 px-6 text-sm text-gray-600">Feedback</th>
                         <th class="text-left py-4 px-6 text-sm text-gray-600">Waiting</th>
                         <th class="text-left py-4 px-6 text-sm text-gray-600">Actions</th>
                     </tr>
@@ -100,9 +101,23 @@
                             </td>
 
                             <td class="py-4 px-6">
-                                <span class="px-3 py-1 rounded-full text-sm bg-yellow-100 text-yellow-600">
-                                    Under Review
-                                </span>
+                                @if ($lesson->status === 'pending')
+                                    <span class="px-3 py-1 rounded-full text-sm bg-yellow-100 text-yellow-600">
+                                        Under Review
+                                    </span>
+                                @elseif ($lesson->status === 'returned')
+                                    <span class="px-3 py-1 rounded-full text-sm bg-red-100 text-red-600">
+                                        Revision Needed
+                                    </span>
+                                @endif
+                            </td>
+
+                            <td class="py-4 px-6 text-sm text-gray-700">
+                                @if ($lesson->status === 'returned')
+                                    {{ $lesson->remarks ?? 'No feedback provided.' }}
+                                @else
+                                    <span class="text-gray-400">N/A</span>
+                                @endif
                             </td>
 
                             <td class="py-4 px-6 text-sm text-gray-600">
@@ -133,30 +148,55 @@
 
                             <td class="py-4 px-6">
                                 <div class="flex items-center space-x-2">
-                                    <a href="{{ route('lesson.view', $lesson) }}"
-                                        class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-white hover:opacity-90"
-                                        style="background-color: #2563EB">
-                                        <i data-lucide="file-pen-line" class="w-4 h-4"></i>
-                                        <span>Open</span>
-                                    </a>
 
-                                    <form method="POST" action="{{ route('lesson.move-to-draft', $lesson) }}"
-                                        onsubmit="return confirm('Move this submitted lesson back to drafts? It will be removed from Submitted DLLs.')">
-                                        @csrf
-                                        @method('PATCH')
+                                    @if ($lesson->status === 'returned')
+                                        <a href="{{ route('lesson.edit', $lesson) }}"
+                                            class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-white hover:opacity-90"
+                                            style="background-color: #DC2626">
+                                            <i data-lucide="file-pen-line" class="w-4 h-4"></i>
+                                            <span>Edit</span>
+                                        </a>
 
-                                        <button type="submit"
-                                            class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
-                                            <i data-lucide="file-text" class="w-4 h-4"></i>
-                                            <span>Move to Drafts</span>
-                                        </button>
-                                    </form>
+                                        @if ($lesson->has_revision_changes)
+                                            <form method="POST" action="{{ route('lesson.submit', $lesson) }}"
+                                                onsubmit="return confirm('Resubmit this revised lesson for review?')">
+                                                @csrf
+                                                @method('PATCH')
+
+                                                <button type="submit"
+                                                    class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700">
+                                                    <i data-lucide="send" class="w-4 h-4"></i>
+                                                    <span>Submit</span>
+                                                </button>
+                                            </form>
+                                        @endif
+                                    @else
+                                        <a href="{{ route('lesson.view', $lesson) }}"
+                                            class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-white hover:opacity-90"
+                                            style="background-color: #2563EB">
+                                            <i data-lucide="eye" class="w-4 h-4"></i>
+                                            <span>View</span>
+                                        </a>
+
+                                        <form method="POST" action="{{ route('lesson.move-to-draft', $lesson) }}"
+                                            onsubmit="return confirm('Move this submitted lesson back to drafts? It will be removed from Submitted DLLs.')">
+                                            @csrf
+                                            @method('PATCH')
+
+                                            <button type="submit"
+                                                class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
+                                                <i data-lucide="file-text" class="w-4 h-4"></i>
+                                                <span>Move to Drafts</span>
+                                            </button>
+                                        </form>
+                                    @endif
+
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-10 px-6 text-center text-gray-500">
+                            <td colspan="8" class="py-10 px-6 text-center text-gray-500">
                                 No submitted DLLs yet.
                             </td>
                         </tr>

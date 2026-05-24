@@ -89,9 +89,6 @@ Route::middleware(['auth', 'school_head'])->group(function () {
     Route::patch('/school-head/lesson/{lesson}/approve', [LessonController::class, 'approveLesson'])
         ->name('school-head.lesson.approve');
 
-    Route::patch('/school-head/lesson/{lesson}/reject', [LessonController::class, 'rejectLesson'])
-        ->name('school-head.lesson.reject');
-
     Route::patch('/school-head/lesson/{lesson}/return', [LessonController::class, 'returnLesson'])
         ->name('school-head.lesson.return');
 

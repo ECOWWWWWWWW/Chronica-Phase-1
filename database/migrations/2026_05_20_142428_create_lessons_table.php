@@ -45,6 +45,9 @@ return new class extends Migration
             // Optional admin/school head feedback/comment
             $table->text('remarks')->nullable();
 
+            $table->boolean('has_revision_changes')
+                ->default(false);
+
             // Approval fields
             $table->foreignId('approved_by')
                 ->nullable()

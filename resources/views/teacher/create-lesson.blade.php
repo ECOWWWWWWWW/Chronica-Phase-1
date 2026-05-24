@@ -64,31 +64,56 @@
                 </div>
 
                 {{-- Right Side --}}
-                <div class="flex flex-wrap items-center gap-2 justify-start xl:justify-end">
-                    <a href="{{ route('lesson.draft') }}"
-                        class="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors text-sm">
-                        <i data-lucide="file-text" class="w-4 h-4"></i>
-                        <span>Drafts</span>
-                    </a>
 
-                    <form method="POST" action="{{ route('lesson.submit', $lesson) }}"
-                        onsubmit="return confirm('Submit this lesson for review? You can no longer see it in drafts after submitting.')">
-                        @csrf
-                        @method('PATCH')
+                @if ($lesson->status === 'returned')
+                    <div class="flex flex-wrap items-center gap-2 justify-start xl:justify-end">
 
-                        <button type="submit"
-                            class="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors text-sm">
-                            <i data-lucide="send" class="w-4 h-4"></i>
-                            <span>Submit</span>
+                        <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('teacher.dashboard') }}"
+                            class="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors text-sm">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                            <span>Back</span>
+                        </a>
+
+                        <form method="POST" action="{{ route('lesson.submit', $lesson) }}"
+                            onsubmit="return confirm('Resubmit this revised lesson for review?')">
+                            @csrf
+                            @method('PATCH')
+
+                            <button type="submit"
+                                class="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors text-sm">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                <span>Submit</span>
+                            </button>
+                        </form>
+
+                    </div>
+                @else
+                    <div class="flex flex-wrap items-center gap-2 justify-start xl:justify-end">
+                        <a href="{{ route('lesson.draft') }}"
+                            class="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors text-sm">
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                            <span>Drafts</span>
+                        </a>
+
+                        <form method="POST" action="{{ route('lesson.submit', $lesson) }}"
+                            onsubmit="return confirm('Submit this lesson for review? You can no longer see it in drafts after submitting.')">
+                            @csrf
+                            @method('PATCH')
+
+                            <button type="submit"
+                                class="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors text-sm">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                <span>Submit</span>
+                            </button>
+                        </form>
+
+                        <button type="button" onclick="handleTemplateUpload()"
+                            class="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors text-sm">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>Upload Lesson</span>
                         </button>
-                    </form>
-
-                    <button type="button" onclick="handleTemplateUpload()"
-                        class="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors text-sm">
-                        <i data-lucide="upload" class="w-4 h-4"></i>
-                        <span>Upload Lesson</span>
-                    </button>
-                </div>
+                    </div>
+                @endif
 
             </div>
         </div>

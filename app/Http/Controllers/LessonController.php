@@ -245,9 +245,11 @@ class LessonController extends Controller
                         $response->body()
                     );
 
-                    $lesson->update([
-                        'document_key' => 'lesson-' . $lesson->id . '-' . time(),
-                    ]);
+                    if ($lesson->status === 'returned') {
+                        $lesson->update([
+                            'has_revision_changes' => true,
+                        ]);
+                    }
 
                     Log::info('ONLYOFFICE document saved successfully', [
                         'lesson_id' => $lesson->id,
@@ -481,7 +483,7 @@ class LessonController extends Controller
         abort_unless(Auth::user()->role === 'school_head', 403);
 
         $validated = $request->validate([
-            'action_type' => ['required', 'in:approve,return,revise'],
+            'action_type' => ['required', 'in:approve,return'],
             'signature' => ['required', 'string', 'max:255'],
             'comment' => ['nullable', 'string', 'max:1000'],
         ]);
@@ -492,17 +494,11 @@ class LessonController extends Controller
             $title = 'Lesson Approved';
             $message = 'Your lesson "' . $lesson->title . '" has been approved.';
             $type = 'lesson_approved';
-        } elseif ($validated['action_type'] === 'return') {
+        } else {
             $status = 'returned';
             $approvedAt = null;
-            $title = 'Lesson Returned';
-            $message = 'Your lesson "' . $lesson->title . '" was returned with feedback.';
-            $type = 'lesson_returned';
-        } else {
-            $status = 'rejected';
-            $approvedAt = null;
-            $title = 'Revision Requested';
-            $message = 'Your lesson "' . $lesson->title . '" needs revision.';
+            $title = 'Revision Needed';
+            $message = 'Your lesson "' . $lesson->title . '" needs revision. Please check the feedback.';
             $type = 'lesson_returned';
         }
 
@@ -512,6 +508,7 @@ class LessonController extends Controller
             'approved_by' => Auth::id(),
             'e_signature' => $validated['signature'],
             'approved_at' => $approvedAt,
+            'has_revision_changes' => false,
         ]);
 
         AppNotification::create([
@@ -623,8 +620,8 @@ class LessonController extends Controller
     public function dll()
     {
         $lessons = Lesson::where('teacher_id', Auth::id())
-            ->where('status', 'pending')
-            ->orderByDesc('submitted_at')
+            ->whereIn('status', ['pending', 'returned'])
+            ->orderByDesc('updated_at')
             ->get();
 
         return view('teacher.submitted-dll', compact('lessons'));
@@ -659,6 +656,11 @@ class LessonController extends Controller
         $lesson->update([
             'status' => 'pending',
             'submitted_at' => now(),
+            'remarks' => null,
+            'approved_by' => null,
+            'approved_at' => null,
+            'e_signature' => null,
+            'has_revision_changes' => false,
         ]);
 
         $schoolHeads = User::where('role', 'school_head')->get();
@@ -683,8 +685,8 @@ class LessonController extends Controller
     {
         abort_unless($lesson->teacher_id === Auth::id(), 403);
 
-        if ($lesson->status !== 'pending') {
-            return back()->with('error', 'Only submitted lessons can be moved back to drafts.');
+        if (! in_array($lesson->status, ['pending', 'returned'])) {
+            return back()->with('error', 'Only submitted or returned lessons can be moved back to drafts.');
         }
 
         $lesson->update([

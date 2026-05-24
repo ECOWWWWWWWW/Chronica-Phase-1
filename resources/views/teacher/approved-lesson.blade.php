@@ -2,17 +2,17 @@
 
 @section('content')
     @php
-        $approvedLessons = $approvedLessons ?? collect();
+        $allApprovedLessons = $allApprovedLessons ?? collect();
 
-        $approvedThisMonth = collect($approvedLessons)
+        $approvedThisMonth = $allApprovedLessons
             ->filter(function ($lesson) {
                 return $lesson->approved_at && $lesson->approved_at->isSameMonth(now());
             })
             ->count();
 
-        $signedLessons = collect($approvedLessons)->whereNotNull('e_signature')->count();
+        $signedLessons = $allApprovedLessons->whereNotNull('e_signature')->count();
 
-        $latestApproval = collect($approvedLessons)->first();
+        $latestApproval = $allApprovedLessons->sortByDesc('approved_at')->first();
     @endphp
 
     <div class="mb-8">
@@ -24,10 +24,9 @@
 
     {{-- Summary Cards --}}
     <div class="grid grid-cols-4 gap-6 mb-8">
-
         <div class="bg-white rounded-lg p-6 shadow-md">
             <div class="text-sm text-gray-600 mb-2">Total Approved</div>
-            <div class="text-3xl text-green-600">{{ $approvedLessons->count() }}</div>
+            <div class="text-3xl text-green-600">{{ $allApprovedLessons->count() }}</div>
         </div>
 
         <div class="bg-white rounded-lg p-6 shadow-md">
@@ -50,146 +49,162 @@
                 {{ $latestApproval?->approved_at?->format('M d, Y') ?? 'N/A' }}
             </div>
         </div>
-
     </div>
 
+    {{-- Search and Filters --}}
     {{-- Filters --}}
     <div class="bg-white rounded-lg p-4 shadow-md mb-6">
         <form method="GET" action="{{ route('lesson.approved') }}">
-            <div class="flex items-center space-x-4">
+            <div class="flex flex-wrap items-center gap-4">
 
-                <i data-lucide="filter" class="w-5 h-5 text-gray-600"></i>
-                <span class="text-sm text-gray-700">Filter by:</span>
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="filter" class="w-5 h-5 text-gray-600"></i>
+                    <span class="text-sm text-gray-700">Filter by:</span>
+                </div>
 
-                <select name="subject" onchange="this.form.submit()"
-                    class="w-full sm:w-auto min-w-[10px] border rounded-lg">
+                <select name="subject"
+                    class=" border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <option value="">All Subjects</option>
-                    @foreach ($approvedLessons->pluck('subject')->filter()->unique() as $subject)
+                    @foreach ($allApprovedLessons->pluck('subject')->filter()->unique()->sort() as $subject)
                         <option value="{{ $subject }}" {{ request('subject') === $subject ? 'selected' : '' }}>
                             {{ $subject }}
                         </option>
                     @endforeach
                 </select>
 
-                <select name="term" onchange="this.form.submit()"
-                    class="w-full sm:w-auto min-w-[10px] border rounded-lg">
+                <select name="term"
+                    class=" border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <option value="">All Terms</option>
-                    @foreach ($approvedLessons->pluck('term')->filter()->unique() as $term)
+                    @foreach ($allApprovedLessons->pluck('term')->filter()->unique()->sort() as $term)
                         <option value="{{ $term }}" {{ request('term') === $term ? 'selected' : '' }}>
                             {{ $term }}
                         </option>
                     @endforeach
                 </select>
 
+                <button type="submit" class="px-4 py-2 rounded-lg text-white hover:opacity-90"
+                    style="background-color: #2563EB;">
+                    Apply
+                </button>
+
+                <a href="{{ route('lesson.approved') }}"
+                    class="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
+                    Reset
+                </a>
             </div>
         </form>
     </div>
 
-    @php
-        $filteredLessons = collect($approvedLessons);
+    {{-- Approved Lessons Table --}}
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                        <th class="text-left py-4 px-6 text-sm text-gray-600">Lesson</th>
+                        <th class="text-left py-4 px-6 text-sm text-gray-600">Subject</th>
+                        <th class="text-left py-4 px-6 text-sm text-gray-600">Grade & Section</th>
+                        <th class="text-left py-4 px-6 text-sm text-gray-600">Term</th>
+                        <th class="text-left py-4 px-6 text-sm text-gray-600">Approved Date</th>
+                        <th class="text-left py-4 px-6 text-sm text-gray-600">Approved By</th>
+                        <th class="text-right py-4 px-6 text-sm text-gray-600">Actions</th>
+                    </tr>
+                </thead>
 
-        if (request('subject')) {
-            $filteredLessons = $filteredLessons->where('subject', request('subject'));
-        }
+                <tbody>
+                    @forelse ($approvedLessons as $lesson)
+                        <tr class="border-b border-gray-100 hover:bg-gray-50">
+                            <td class="py-4 px-6">
+                                <div class="flex items-start space-x-3">
+                                    <div class="p-2 rounded-lg" style="background-color:#10B98115;">
+                                        <i data-lucide="check-circle-2" class="w-5 h-5 text-green-600"></i>
+                                    </div>
 
-        if (request('term')) {
-            $filteredLessons = $filteredLessons->where('term', request('term'));
-        }
-    @endphp
+                                    <div>
+                                        <div class="text-sm text-gray-900">
+                                            {{ $lesson->title ?? 'Untitled Lesson Plan' }}
+                                        </div>
 
-    {{-- Lessons --}}
-    <div class="grid grid-cols-1 gap-6">
+                                        @if (!empty($lesson->remarks))
+                                            <div class="text-xs text-gray-500 mt-1">
+                                                Feedback: {{ Str::limit($lesson->remarks, 60) }}
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
 
-        @foreach ($filteredLessons as $lesson)
-            <div class="bg-white rounded-lg p-6 shadow-md hover:shadow-lg transition-all">
-
-                <div class="flex items-start justify-between mb-4">
-
-                    <div class="flex items-start space-x-4 flex-1">
-
-                        <div class="p-3 rounded-lg" style="background-color:#10B98115;">
-                            <i data-lucide="check-circle-2" class="w-6 h-6 text-green-600"></i>
-                        </div>
-
-                        <div class="flex-1">
-                            <h3 class="text-lg mb-2" style="color:#111827;">
-                                {{ $lesson->title ?? 'Untitled Lesson Plan' }}
-                            </h3>
-
-                            <div class="text-sm text-gray-600 mb-1">
+                            <td class="py-4 px-6 text-sm text-gray-700">
                                 {{ $lesson->subject ?? 'No Subject' }}
-                                • {{ $lesson->grade_level ?? 'No Grade Level' }}
-                                • {{ $lesson->section ?? 'No Section' }}
+                            </td>
 
-                                <span class="px-2 py-1 rounded ml-2" style="background:#F3F4F6;">
+                            <td class="py-4 px-6 text-sm text-gray-700">
+                                {{ $lesson->grade_level ?? 'No Grade' }}
+                                -
+                                {{ $lesson->section ?? 'No Section' }}
+                            </td>
+
+                            <td class="py-4 px-6">
+                                <span class="px-2 py-1 rounded text-xs bg-gray-100 text-gray-900">
                                     {{ $lesson->term ?? 'No Term' }}
                                 </span>
-                            </div>
+                            </td>
 
-                            <div class="text-sm text-gray-600">
-                                Approved:
+                            <td class="py-4 px-6 text-sm text-gray-700">
                                 {{ $lesson->approved_at?->format('M d, Y h:i A') ?? 'N/A' }}
-                                • By:
+                            </td>
+
+                            <td class="py-4 px-6 text-sm text-gray-700">
                                 {{ trim(($lesson->approver->fname ?? '') . ' ' . ($lesson->approver->lname ?? '')) ?: 'School Head' }}
-                            </div>
 
-                            @if (!empty($lesson->e_signature))
-                                <div class="text-sm text-green-700 mt-1">
-                                    E-Signature: {{ $lesson->e_signature }}
+                                @if (!empty($lesson->e_signature))
+                                    <div class="text-xs text-green-700 mt-1">
+                                        Signed
+                                    </div>
+                                @endif
+                            </td>
+
+                            <td class="py-4 px-6">
+                                <div class="flex items-center justify-end space-x-2">
+                                    <a href="{{ route('lesson.view', $lesson) }}"
+                                        class="inline-flex items-center space-x-2 px-3 py-2 rounded-lg text-blue-600"
+                                        style="background:#2563EB15;">
+                                        <i data-lucide="eye" class="w-4 h-4"></i>
+                                        <span>View</span>
+                                    </a>
+
+                                    <form method="POST" action="{{ route('lesson.reuse', $lesson) }}"
+                                        onsubmit="return confirm('Reuse this approved lesson as a new draft?')">
+                                        @csrf
+
+                                        <button type="submit"
+                                            class="inline-flex items-center space-x-2 px-3 py-2 rounded-lg text-green-600"
+                                            style="background:#10B98115;">
+                                            <i data-lucide="copy" class="w-4 h-4"></i>
+                                            <span>Reuse</span>
+                                        </button>
+                                    </form>
                                 </div>
-                            @endif
-                        </div>
-
-                    </div>
-
-                    <div class="flex items-center space-x-1 text-green-600">
-                        <i data-lucide="badge-check" class="w-6 h-6"></i>
-                        <span class="text-sm">Approved</span>
-                    </div>
-
-                </div>
-
-                {{-- Feedback --}}
-                @if (!empty($lesson->remarks))
-                    <div class="mb-4 p-4 rounded-lg" style="background-color:#10B98110;">
-                        <div class="text-sm text-green-700 mb-1">Reviewer's Feedback:</div>
-                        <p class="text-sm text-gray-700">{{ $lesson->remarks }}</p>
-                    </div>
-                @endif
-
-                {{-- Actions --}}
-                <div class="flex space-x-3">
-                    <a href="{{ route('lesson.view', $lesson) }}" class="px-4 py-2 rounded-lg text-blue-600"
-                        style="background:#2563EB15;">
-                        <i data-lucide="eye" class="w-4 h-4 inline"></i> View Details
-                    </a>
-
-                    <form method="POST" action="{{ route('lesson.reuse', $lesson) }}"
-                        onsubmit="return confirm('Reuse this approved lesson as a new draft?')">
-                        @csrf
-
-                        <button type="submit" class="px-4 py-2 rounded-lg text-green-600" style="background:#10B98115;">
-                            <i data-lucide="copy" class="w-4 h-4 inline"></i> Reuse
-                        </button>
-                    </form>
-
-                    <button type="button" class="px-4 py-2 rounded-lg border text-gray-700 hover:bg-gray-50">
-                        <i data-lucide="download" class="w-4 h-4 inline"></i> Download PDF
-                    </button>
-                </div>
-
-            </div>
-        @endforeach
-
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="py-12 px-6 text-center text-gray-500">
+                                <i data-lucide="check-circle-2" class="w-14 h-14 mx-auto text-gray-400 mb-3"></i>
+                                <div class="text-lg text-gray-700">No approved lessons found</div>
+                                <div class="text-sm text-gray-500 mt-1">Try adjusting your search or filters.</div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 
-    @if ($filteredLessons->count() === 0)
-        <div class="bg-white rounded-lg p-12 shadow-md text-center mt-6">
-            <i data-lucide="check-circle-2" class="w-16 h-16 mx-auto text-gray-400"></i>
-            <h3 class="text-xl mt-2" style="color:#111827;">No approved lessons found</h3>
-            <p class="text-gray-600">Try adjusting your filters</p>
-        </div>
-    @endif
+    {{-- Pagination --}}
+    <div class="mt-6">
+        {{ $approvedLessons->links() }}
+    </div>
 
     <script>
         if (window.lucide) {

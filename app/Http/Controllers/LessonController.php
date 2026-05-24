@@ -667,16 +667,33 @@ class LessonController extends Controller
 
     public function approved()
     {
-        $approvedLessons = Lesson::with('approver')
+        $query = Lesson::with('approver')
             ->where('teacher_id', Auth::id())
-            ->where('status', 'approved')
+            ->where('status', 'approved');
+
+
+        if (request('subject')) {
+            $query->where('subject', request('subject'));
+        }
+
+        if (request('term')) {
+            $query->where('term', request('term'));
+        }
+
+        $approvedLessons = $query
             ->orderByDesc('approved_at')
+            ->paginate(10)
+            ->withQueryString();
+
+        $allApprovedLessons = Lesson::where('teacher_id', Auth::id())
+            ->where('status', 'approved')
             ->get();
 
-        return view('teacher.approved-lesson', compact('approvedLessons'));
+        return view('teacher.approved-lesson', compact(
+            'approvedLessons',
+            'allApprovedLessons'
+        ));
     }
-
-
 
     public function approveLesson(Lesson $lesson)
     {
@@ -722,7 +739,7 @@ class LessonController extends Controller
             ->back()
             ->with('success', 'Lesson returned for revision.');
     }
-    
+
     public function reuseLesson(Lesson $lesson)
     {
         abort_unless($lesson->teacher_id === Auth::id(), 403);

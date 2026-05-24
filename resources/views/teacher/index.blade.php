@@ -54,7 +54,7 @@
                     </div>
                     <div class="text-xs text-blue-600 flex items-center">
                         <i data-lucide="trending-up" class="w-3 h-3 mr-1"></i>
-                        +5 this week
+                        +{{ $draftsThisWeek }} this week
                     </div>
                 </div>
 
@@ -123,7 +123,7 @@
 
                                         <div class="text-sm text-gray-600">
                                             {{ $lesson->subject ?? 'No subject' }}
-                                            • 
+                                            •
                                             {{ $lesson->grade_level ?? 'No grade level' }}
                                         </div>
                                     </div>
@@ -176,7 +176,13 @@
 
                             <div class="flex justify-between">
                                 <span class="text-sm text-gray-600">Avg. Review Time</span>
-                                <span class="text-gray-900">2.3 days</span>
+                                <span class="text-gray-900">
+                                    @if ($averageReviewTime > 0)
+                                        {{ $averageReviewTime }} hrs
+                                    @else
+                                        N/A
+                                    @endif
+                                </span>
                             </div>
                         </div>
                     </div>

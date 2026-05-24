@@ -315,6 +315,23 @@ class LessonController extends Controller
             ->take(5)
             ->get();
 
+        $draftsThisWeek = Lesson::where('teacher_id', $teacherId)
+            ->where('status', 'draft')
+            ->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])
+            ->count();
+
+        $reviewedLessons = Lesson::where('teacher_id', $teacherId)
+            ->whereNotNull('submitted_at')
+            ->whereNotNull('approved_at')
+            ->where('status', 'approved')
+            ->get();
+
+        $averageReviewTime = $reviewedLessons->count() > 0
+            ? round($reviewedLessons->avg(function ($lesson) {
+                return $lesson->submitted_at->diffInHours($lesson->approved_at);
+            }), 1)
+            : 0;
+
         return view('teacher.index', compact(
             'pendingCount',
             'draftCount',
@@ -324,7 +341,9 @@ class LessonController extends Controller
             'createdThisMonth',
             'approvedThisWeek',
             'approvalRate',
-            'recentLessons'
+            'recentLessons',
+            'draftsThisWeek',
+            'averageReviewTime',
         ));
     }
 

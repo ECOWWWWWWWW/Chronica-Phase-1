@@ -160,6 +160,8 @@ class LessonController extends Controller
     {
         abort_unless($lesson->teacher_id === Auth::id(), 403);
 
+        $previousStatus = $lesson->status;
+
         if ($lesson->file_path) {
             $filePath = storage_path('app/public/' . $lesson->file_path);
 
@@ -169,6 +171,12 @@ class LessonController extends Controller
         }
 
         $lesson->delete();
+
+        if ($previousStatus === 'archived') {
+            return redirect()
+                ->route('lesson.archive')
+                ->with('success', 'Archived lesson deleted successfully.');
+        }
 
         return redirect()
             ->route('lesson.draft')
@@ -815,12 +823,50 @@ class LessonController extends Controller
 
     public function archive()
     {
-        $lessons = Lesson::where('teacher_id', Auth::id())
+        $teacherId = Auth::id();
+
+        $query = Lesson::where('teacher_id', $teacherId)
+            ->where('status', 'archived');
+
+        if (request('search')) {
+            $search = request('search');
+
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('subject', 'like', "%{$search}%")
+                    ->orWhere('grade_level', 'like', "%{$search}%")
+                    ->orWhere('section', 'like', "%{$search}%")
+                    ->orWhere('term', 'like', "%{$search}%");
+            });
+        }
+
+        $lessons = $query
+            ->latest('updated_at')
+            ->paginate(10)
+            ->withQueryString();
+
+        $allArchivedLessons = Lesson::where('teacher_id', $teacherId)
             ->where('status', 'archived')
-            ->latest()
             ->get();
 
-        return view('teacher.archive', compact('lessons'));
+        $thisSchoolYearCount = $allArchivedLessons
+            ->filter(fn($lesson) => $lesson->created_at && $lesson->created_at->year === now()->year)
+            ->count();
+
+        $mostArchivedSubject = $allArchivedLessons
+            ->pluck('subject')
+            ->filter()
+            ->countBy()
+            ->sortDesc()
+            ->keys()
+            ->first() ?? 'N/A';
+
+        return view('teacher.archive', compact(
+            'lessons',
+            'allArchivedLessons',
+            'thisSchoolYearCount',
+            'mostArchivedSubject'
+        ));
     }
 
     public function archiveLesson(Lesson $lesson)
@@ -844,6 +890,23 @@ class LessonController extends Controller
         return redirect()
             ->route('lesson.draft')
             ->with('success', 'Draft archived successfully.');
+    }
+
+    public function restoreArchivedLesson(Lesson $lesson)
+    {
+        abort_unless($lesson->teacher_id === Auth::id(), 403);
+
+        if ($lesson->status !== 'archived') {
+            return back()->with('error', 'Only archived lessons can be restored.');
+        }
+
+        $lesson->update([
+            'status' => 'draft',
+        ]);
+
+        return redirect()
+            ->route('lesson.draft')
+            ->with('success', 'Archived lesson restored to drafts successfully.');
     }
 
     public function notifications()

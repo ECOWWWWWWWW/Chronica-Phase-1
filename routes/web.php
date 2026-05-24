@@ -24,6 +24,9 @@ Route::middleware(['auth', 'teacher'])->group(function () {
     Route::get('/lesson-archive', [LessonController::class, 'archive'])->name('lesson.archive');
     Route::patch('/lesson/{lesson}/archive', [LessonController::class, 'archiveLesson'])
         ->name('lesson.archive-lesson');
+
+    Route::patch('/lesson/{lesson}/restore', [LessonController::class, 'restoreArchivedLesson'])
+        ->name('lesson.restore');
     Route::patch('/lesson/{lesson}/submit', [LessonController::class, 'submitLesson'])
         ->name('lesson.submit');
     Route::patch('/lesson/{lesson}/move-to-draft', [LessonController::class, 'moveToDraft'])

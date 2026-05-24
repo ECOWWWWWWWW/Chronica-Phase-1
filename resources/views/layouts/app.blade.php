@@ -75,6 +75,39 @@ p-6
         lucide.createIcons();
     </script>
 
+    <script>
+        function updateNotificationCount() {
+            fetch("{{ route('notifications.unread-count') }}", {
+                    headers: {
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    const badges = document.querySelectorAll('[data-notification-count]');
+
+                    badges.forEach((badge) => {
+                        if (data.count > 0) {
+                            badge.textContent = data.count;
+                            badge.classList.remove('hidden');
+                        } else {
+                            badge.textContent = '0';
+                            badge.classList.add('hidden');
+                        }
+                    });
+                })
+                .catch(error => console.error('Notification count error:', error));
+        }
+
+        updateNotificationCount();
+        setInterval(updateNotificationCount, 5000);
+    </script>
+
+</body>
+
+
+
 </body>
 
 </html>

@@ -414,31 +414,50 @@ class LessonController extends Controller
 
     public function reviewAction(Request $request, Lesson $lesson)
     {
-        $request->validate([
+        abort_unless(Auth::user()->role === 'school_head', 403);
+
+        $validated = $request->validate([
             'action_type' => ['required', 'in:approve,return,revise'],
             'signature' => ['required', 'string', 'max:255'],
-            'comment' => ['nullable', 'string'],
+            'comment' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        if ($request->action_type === 'approve') {
-            $lesson->status = 'approved';
-            $lesson->approved_at = now();
+        if ($validated['action_type'] === 'approve') {
+            $status = 'approved';
+            $approvedAt = now();
+            $title = 'Lesson Approved';
+            $message = 'Your lesson "' . $lesson->title . '" has been approved.';
+            $type = 'lesson_approved';
+        } elseif ($validated['action_type'] === 'return') {
+            $status = 'returned';
+            $approvedAt = null;
+            $title = 'Lesson Returned';
+            $message = 'Your lesson "' . $lesson->title . '" was returned with feedback.';
+            $type = 'lesson_returned';
+        } else {
+            $status = 'rejected';
+            $approvedAt = null;
+            $title = 'Revision Requested';
+            $message = 'Your lesson "' . $lesson->title . '" needs revision.';
+            $type = 'lesson_returned';
         }
 
-        if ($request->action_type === 'return') {
-            $lesson->status = 'returned';
-            $lesson->approved_at = null;
-        }
+        $lesson->update([
+            'status' => $status,
+            'remarks' => $validated['comment'] ?? null,
+            'approved_by' => Auth::id(),
+            'e_signature' => $validated['signature'],
+            'approved_at' => $approvedAt,
+        ]);
 
-        if ($request->action_type === 'revise') {
-            $lesson->status = 'rejected';
-            $lesson->approved_at = null;
-        }
-
-        $lesson->remarks = $request->comment;
-        $lesson->approved_by = Auth::id();
-        $lesson->e_signature = $request->signature;
-        $lesson->save();
+        AppNotification::create([
+            'user_id' => $lesson->teacher_id,
+            'lesson_id' => $lesson->id,
+            'title' => $title,
+            'message' => $message,
+            'type' => $type,
+            'is_read' => false,
+        ]);
 
         return redirect()
             ->route('head.approve')
@@ -697,6 +716,17 @@ class LessonController extends Controller
             'unreadNotifications',
             'readNotifications'
         ));
+    }
+
+    public function unreadNotificationCount()
+    {
+        $count = AppNotification::where('user_id', Auth::id())
+            ->where('is_read', false)
+            ->count();
+
+        return response()->json([
+            'count' => $count,
+        ]);
     }
 
     public function markNotificationAsRead(AppNotification $notification)

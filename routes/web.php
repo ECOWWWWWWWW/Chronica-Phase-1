@@ -93,6 +93,8 @@ Route::middleware(['auth', 'school_head'])->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::patch('/notifications/{notification}/read', [LessonController::class, 'markNotificationAsRead'])
         ->name('notifications.read');
+    Route::get('/notifications/unread-count', [LessonController::class, 'unreadNotificationCount'])
+        ->name('notifications.unread-count');
 });
 
 Route::post('/lesson/{lesson}/onlyoffice/callback', [LessonController::class, 'onlyOfficeCallback'])

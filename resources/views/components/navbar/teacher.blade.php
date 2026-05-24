@@ -33,9 +33,9 @@
         <a href="{{ route('notifications.index') }}" class="relative p-2 hover:bg-gray-100 rounded-lg">
             <i data-lucide="bell" class="w-6 h-6 text-gray-600"></i>
             @if ($unreadNotifications > 0)
-                <span
-                    class="absolute -top-1 -right-1 min-w-5 h-5 px-1 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                    {{ $unreadNotifications }}
+                <span data-notification-count
+                    class="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full px-1 {{ ($unreadNotifications ?? 0) > 0 ? '' : 'hidden' }}">
+                    {{ $unreadNotifications ?? 0 }}
                 </span>
             @endif
         </a>

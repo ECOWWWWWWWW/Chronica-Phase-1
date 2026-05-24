@@ -187,7 +187,7 @@ class LessonController extends Controller
             'term' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $title = trim($validated['title']);
+        $title = $this->generateUniqueLessonTitle(trim($validated['title']), Auth::id(), $lesson->id);
 
         $lesson->update([
             'title' => $title,
@@ -529,7 +529,8 @@ class LessonController extends Controller
             abort(404, 'Default lesson template not found.');
         }
 
-        $fileName = 'Untitled Lesson Plan.docx';
+        $title = $this->generateUniqueLessonTitle('Untitled Lesson Plan');
+        $fileName = $title . '.docx';
         $path = 'lessons/' . Str::uuid() . '.docx';
         $destinationPath = storage_path('app/public/' . $path);
 
@@ -541,7 +542,7 @@ class LessonController extends Controller
 
         $lesson = Lesson::create([
             'teacher_id' => Auth::id(),
-            'title' => 'Untitled Lesson Plan',
+            'title' => $title,
             'subject' => null,
             'grade_level' => null,
             'content' => null,
@@ -568,14 +569,18 @@ class LessonController extends Controller
 
         $path = $file->store('lessons', 'public');
 
+        $baseTitle = $validated['title'] ?? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        $title = $this->generateUniqueLessonTitle($baseTitle);
+        $fileName = $title . '.docx';
+
         $lesson = Lesson::create([
             'teacher_id' => Auth::id(),
-            'title' => $validated['title'] ?? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
+            'title' => $title,
             'subject' => $validated['subject'] ?? null,
             'grade_level' => $validated['grade_level'] ?? null,
             'content' => null,
             'file_path' => $path,
-            'file_name' => $file->getClientOriginalName(),
+            'file_name' => $fileName,
             'file_type' => 'docx',
             'document_key' => 'lesson-' . uniqid() . '-' . time(),
             'status' => 'draft',
@@ -767,16 +772,19 @@ class LessonController extends Controller
 
         copy($oldFilePath, $newFilePath);
 
+        $title = $this->generateUniqueLessonTitle('Copy of ' . ($lesson->title ?? 'Untitled Lesson Plan'));
+        $fileName = $title . '.docx';
+
         $newLesson = Lesson::create([
             'teacher_id' => Auth::id(),
-            'title' => 'Copy of ' . ($lesson->title ?? 'Untitled Lesson Plan'),
+            'title' => $title,
             'subject' => $lesson->subject,
             'section' => $lesson->section,
             'grade_level' => $lesson->grade_level,
             'term' => $lesson->term,
 
             'file_path' => $newPath,
-            'file_name' => 'Copy of ' . ($lesson->file_name ?? $lesson->title . '.docx'),
+            'file_name' => $fileName,
             'file_type' => $lesson->file_type ?? 'docx',
             'document_key' => 'lesson-' . uniqid() . '-' . time(),
 
@@ -873,5 +881,28 @@ class LessonController extends Controller
     public function settings()
     {
         return view('teacher.settings');
+    }
+
+    private function generateUniqueLessonTitle(string $baseTitle, ?int $teacherId = null, ?int $ignoreLessonId = null): string
+    {
+        $teacherId = $teacherId ?? Auth::id();
+
+        $baseTitle = trim($baseTitle);
+        $title = $baseTitle;
+        $counter = 1;
+
+        while (
+            Lesson::where('teacher_id', $teacherId)
+            ->where('title', $title)
+            ->when($ignoreLessonId, function ($query) use ($ignoreLessonId) {
+                $query->where('id', '!=', $ignoreLessonId);
+            })
+            ->exists()
+        ) {
+            $title = $baseTitle . ' (' . $counter . ')';
+            $counter++;
+        }
+
+        return $title;
     }
 }

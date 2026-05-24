@@ -24,8 +24,12 @@ Route::middleware(['auth', 'teacher'])->group(function () {
         ->name('lesson.archive-lesson');
     Route::patch('/lesson/{lesson}/submit', [LessonController::class, 'submitLesson'])
         ->name('lesson.submit');
+    Route::patch('/lesson/{lesson}/move-to-draft', [LessonController::class, 'moveToDraft'])
+        ->name('lesson.move-to-draft');
     Route::post('/lesson/save', [LessonController::class, 'store'])->name('lesson.store');
     Route::get('/lesson/{lesson}/edit', [LessonController::class, 'edit'])->name('lesson.edit');
+    Route::get('/lesson/{lesson}/view', [LessonController::class, 'viewOnly'])
+        ->name('lesson.view');
     Route::patch('/lesson/{lesson}/rename', [LessonController::class, 'rename'])
         ->name('lesson.rename');
     Route::patch('/lesson/{lesson}', [LessonController::class, 'update'])->name('lesson.update');

@@ -119,6 +119,43 @@ class LessonController extends Controller
         ]);
     }
 
+    public function viewOnly(Lesson $lesson)
+    {
+        abort_unless($lesson->teacher_id === Auth::id(), 403);
+
+        if (! $lesson->file_path) {
+            return back()->with('error', 'This lesson has no document file.');
+        }
+
+        $laravelUrl = rtrim(env('ONLYOFFICE_LARAVEL_URL', config('app.url')), '/');
+
+        $fileUrl = $laravelUrl . '/storage/' . $lesson->file_path;
+
+        $config = [
+            'document' => [
+                'fileType' => $lesson->file_type ?? 'docx',
+                'key' => $lesson->document_key,
+                'title' => $lesson->file_name ?? $lesson->title . '.docx',
+                'url' => $fileUrl,
+            ],
+            'documentType' => 'word',
+            'editorConfig' => [
+                'mode' => 'view',
+                'user' => [
+                    'id' => (string) Auth::id(),
+                    'name' => Auth::user()->name ?? 'Teacher',
+                ],
+            ],
+            'height' => '100%',
+            'width' => '100%',
+        ];
+
+        return view('teacher.view-lesson', [
+            'lesson' => $lesson,
+            'config' => $config,
+        ]);
+    }
+
     public function destroy(Lesson $lesson)
     {
         abort_unless($lesson->teacher_id === Auth::id(), 403);
@@ -608,6 +645,24 @@ class LessonController extends Controller
         return redirect()
             ->route('lesson.dll')
             ->with('success', 'Lesson submitted successfully.');
+    }
+
+    public function moveToDraft(Lesson $lesson)
+    {
+        abort_unless($lesson->teacher_id === Auth::id(), 403);
+
+        if ($lesson->status !== 'pending') {
+            return back()->with('error', 'Only submitted lessons can be moved back to drafts.');
+        }
+
+        $lesson->update([
+            'status' => 'draft',
+            'submitted_at' => null,
+        ]);
+
+        return redirect()
+            ->route('lesson.draft')
+            ->with('success', 'Lesson moved back to drafts successfully.');
     }
 
     public function approved()

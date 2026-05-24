@@ -8,6 +8,18 @@
         <p class="text-gray-600">Track the status of your submitted lesson plans</p>
     </div>
 
+    @if (session('success'))
+        <div class="mb-4 rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+            {{ session('error') }}
+        </div>
+    @endif
+
     <!-- Summary Cards -->
     <div class="grid grid-cols-4 gap-6 mb-8">
 
@@ -120,12 +132,26 @@
                             </td>
 
                             <td class="py-4 px-6">
-                                <a href="{{ route('lesson.edit', $lesson) }}"
-                                    class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-white hover:opacity-90"
-                                    style="background-color: #2563EB">
-                                    <i data-lucide="file-pen-line" class="w-4 h-4"></i>
-                                    <span>Open</span>
-                                </a>
+                                <div class="flex items-center space-x-2">
+                                    <a href="{{ route('lesson.view', $lesson) }}"
+                                        class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-white hover:opacity-90"
+                                        style="background-color: #2563EB">
+                                        <i data-lucide="file-pen-line" class="w-4 h-4"></i>
+                                        <span>Open</span>
+                                    </a>
+
+                                    <form method="POST" action="{{ route('lesson.move-to-draft', $lesson) }}"
+                                        onsubmit="return confirm('Move this submitted lesson back to drafts? It will be removed from Submitted DLLs.')">
+                                        @csrf
+                                        @method('PATCH')
+
+                                        <button type="submit"
+                                            class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
+                                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                                            <span>Move to Drafts</span>
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -142,5 +168,5 @@
 
     </div>
 
-    
+
 @endsection

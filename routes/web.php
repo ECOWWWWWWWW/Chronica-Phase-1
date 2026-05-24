@@ -97,8 +97,11 @@ Route::middleware(['auth', 'school_head'])->group(function () {
 });
 
 Route::middleware(['auth'])->group(function () {
-    Route::patch('/notifications/{notification}/read', [LessonController::class, 'markNotificationAsRead'])
-        ->name('notifications.read');
+    Route::patch('/notifications/{notification}/dismiss', [LessonController::class, 'dismissNotification'])
+        ->name('notifications.dismiss');
+
+    Route::patch('/notifications/{notification}/open', [LessonController::class, 'openNotification'])
+        ->name('notifications.open');
 
     Route::get('/notifications/unread-count', [LessonController::class, 'unreadNotificationCount'])
         ->name('notifications.unread-count');

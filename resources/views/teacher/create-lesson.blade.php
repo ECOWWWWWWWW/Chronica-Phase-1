@@ -12,43 +12,45 @@
         @endif
 
         {{-- ONLYOFFICE Editor Area --}}
-        <div class="absolute left-0 right-0 top-0 bottom-[60px] overflow-hidden">
+        <div id="editor-area" class="absolute left-0 right-0 top-0 overflow-hidden">
             <div id="onlyoffice-editor" style="width: 100%; height: 100%;"></div>
         </div>
 
         {{-- Bottom Action Bar --}}
-        <div
-            class="absolute left-0 right-0 bottom-0 h-[60px] bg-white border-t border-gray-200 px-6 py-2 shadow-lg z-[9999]">
+        <div id="bottom-toolbar"
+            class="absolute left-0 right-0 bottom-0 min-h-[60px] bg-white border-t border-gray-200 px-4 sm:px-6 py-2 shadow-lg z-[9999]">
 
-            <div class="flex items-center justify-between w-full h-full">
+            <div class="min-h-[44px] flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
 
-                <div class="flex items-center space-x-2 text-sm text-gray-600">
+                <div class="flex flex-wrap items-center gap-2 text-sm text-gray-600 min-w-0">
                     <i data-lucide="file-text" class="w-4 h-4"></i>
 
                     <input id="lesson-title-input" type="text" value="{{ $lesson->title ?? 'Untitled Lesson Plan' }}"
-                        class="w-64 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-52 sm:w-64 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                         onblur="renameLesson(true)"
                         onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }">
 
                     <input id="lesson-subject-input" type="text" value="{{ $lesson->subject ?? '' }}"
                         placeholder="Subject"
-                        class="w-40 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700"
+                        class="w-32 sm:w-40 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700"
                         onblur="renameLesson()"
                         onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }">
 
                     <input id="lesson-grade-input" type="text" value="{{ $lesson->grade_level ?? '' }}"
                         placeholder="Grade Level"
-                        class="w-36 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700"
+                        class="w-32 sm:w-36 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700"
                         onblur="renameLesson()"
                         onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }">
 
                     <input id="lesson-section-input" type="text" value="{{ $lesson->section ?? '' }}"
                         placeholder="Section"
-                        class="w-32 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-28 sm:w-32 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                         onblur="renameLesson(false)"
                         onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }">
 
                     <select id="lesson-term-input"
+                        class="w-28 sm:w-32 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700"
+                        onchange="renameLesson()">
                         class="w-32 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700"
                         onchange="renameLesson()">
                         <option value="">Term</option>
@@ -62,7 +64,7 @@
                 </div>
 
                 {{-- Right Side --}}
-                <div class="flex items-center space-x-2">
+                <div class="flex flex-wrap items-center gap-2 justify-start xl:justify-end">
                     <a href="{{ route('lesson.draft') }}"
                         class="flex items-center space-x-2 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors text-sm">
                         <i data-lucide="file-text" class="w-4 h-4"></i>
@@ -138,6 +140,28 @@
             });
 
             input.click();
+        }
+
+        function resizeEditorArea() {
+            const toolbar = document.getElementById('bottom-toolbar');
+            const editorArea = document.getElementById('editor-area');
+
+            if (!toolbar || !editorArea) return;
+
+            editorArea.style.bottom = toolbar.offsetHeight + 'px';
+
+            if (window.docEditor && typeof window.docEditor.resize === 'function') {
+                window.docEditor.resize();
+            }
+        }
+
+        window.addEventListener('load', resizeEditorArea);
+        window.addEventListener('resize', resizeEditorArea);
+
+        const bottomToolbar = document.getElementById('bottom-toolbar');
+
+        if (bottomToolbar) {
+            new ResizeObserver(resizeEditorArea).observe(bottomToolbar);
         }
 
         async function renameLesson(shouldReload = false) {

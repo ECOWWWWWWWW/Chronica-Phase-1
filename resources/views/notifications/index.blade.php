@@ -117,7 +117,7 @@
 
                                     <div class="flex items-center space-x-2">
                                         @if ($notification->lesson_id)
-                                            <form method="POST" action="{{ route('notifications.read', $notification) }}">
+                                            <form method="POST" action="{{ route('notifications.open', $notification) }}">
                                                 @csrf
                                                 @method('PATCH')
 
@@ -131,13 +131,13 @@
                                         @endif
 
                                         @if (! $notification->is_read)
-                                            <form method="POST" action="{{ route('notifications.read', $notification) }}">
+                                            <form method="POST" action="{{ route('notifications.dismiss', $notification) }}">
                                                 @csrf
                                                 @method('PATCH')
 
                                                 <button type="submit" class="text-xs px-3 py-1 rounded"
                                                     style="background:#2563EB15;color:#2563EB;">
-                                                    Mark as read
+                                                    Dismiss
                                                 </button>
                                             </form>
                                         @else

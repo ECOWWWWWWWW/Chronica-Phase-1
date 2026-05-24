@@ -672,31 +672,43 @@ class LessonController extends Controller
 
     public function approved()
     {
-        $query = Lesson::with('approver')
-            ->where('teacher_id', Auth::id())
+        $teacherId = Auth::id();
+
+        $approvedQuery = Lesson::with('approver')
+            ->where('teacher_id', $teacherId)
             ->where('status', 'approved');
 
-
-        if (request('subject')) {
-            $query->where('subject', request('subject'));
+        if (request('subject') && request('subject') !== 'all') {
+            $approvedQuery->where('subject', request('subject'));
         }
 
-        if (request('term')) {
-            $query->where('term', request('term'));
+        if (request('term') && request('term') !== 'all') {
+            $approvedQuery->where('term', request('term'));
         }
 
-        $approvedLessons = $query
+        $approvedLessons = $approvedQuery
             ->orderByDesc('approved_at')
             ->paginate(10)
             ->withQueryString();
 
-        $allApprovedLessons = Lesson::where('teacher_id', Auth::id())
+        $allApprovedLessons = Lesson::where('teacher_id', $teacherId)
             ->where('status', 'approved')
             ->get();
 
+        $reviewedCount = Lesson::where('teacher_id', $teacherId)
+            ->whereIn('status', ['approved', 'returned', 'rejected'])
+            ->count();
+
+        $approvedCount = $allApprovedLessons->count();
+
+        $approvalRate = $reviewedCount > 0
+            ? round(($approvedCount / $reviewedCount) * 100)
+            : 0;
+
         return view('teacher.approved-lesson', compact(
             'approvedLessons',
-            'allApprovedLessons'
+            'allApprovedLessons',
+            'approvalRate'
         ));
     }
 
@@ -838,12 +850,19 @@ class LessonController extends Controller
     {
         $notifications = AppNotification::with('lesson')
             ->where('user_id', Auth::id())
+            ->where('is_read', false)
             ->latest()
             ->get();
 
-        $totalNotifications = $notifications->count();
-        $unreadNotifications = $notifications->where('is_read', false)->count();
-        $readNotifications = $notifications->where('is_read', true)->count();
+        $totalNotifications = AppNotification::where('user_id', Auth::id())->count();
+
+        $unreadNotifications = AppNotification::where('user_id', Auth::id())
+            ->where('is_read', false)
+            ->count();
+
+        $readNotifications = AppNotification::where('user_id', Auth::id())
+            ->where('is_read', true)
+            ->count();
 
         return view('notifications.index', compact(
             'notifications',
@@ -864,7 +883,7 @@ class LessonController extends Controller
         ]);
     }
 
-    public function markNotificationAsRead(AppNotification $notification)
+    public function dismissNotification(AppNotification $notification)
     {
         abort_unless($notification->user_id === Auth::id(), 403);
 
@@ -872,12 +891,34 @@ class LessonController extends Controller
             'is_read' => true,
         ]);
 
-        if ($notification->lesson_id) {
-            return redirect()->route('lesson.edit', $notification->lesson_id);
+        return redirect()
+            ->back()
+            ->with('success', 'Notification dismissed.');
+    }
+
+    public function openNotification(AppNotification $notification)
+    {
+        abort_unless($notification->user_id === Auth::id(), 403);
+
+        $notification->update([
+            'is_read' => true,
+        ]);
+
+        $lesson = $notification->lesson;
+
+        if (! $lesson) {
+            return redirect()
+                ->back()
+                ->with('error', 'Related lesson no longer exists.');
         }
 
-        return redirect()->back();
+        if (Auth::user()->role === 'school_head' && $lesson->status === 'pending') {
+            return redirect()->route('school-head.review', $lesson);
+        }
+
+        return redirect()->route('lesson.view', $lesson);
     }
+
     public function settings()
     {
         return view('teacher.settings');

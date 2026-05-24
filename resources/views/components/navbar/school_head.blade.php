@@ -17,14 +17,15 @@
 <div class="h-16 bg-white border-b border-gray-200 px-8 flex items-center justify-between shadow-sm">
 
     <!-- SEARCH -->
-    <div class="flex-1 max-w-2xl">
+    <form action="{{ route('lesson.search') }}" method="GET" class="flex-1 max-w-2xl">
         <div class="relative">
             <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"></i>
 
-            <input type="text" placeholder="Search lessons, subjects, or resources..."
+            <input type="text" name="q" value="{{ request('q') }}"
+                placeholder="Search lessons, subjects, or resources..."
                 class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
         </div>
-    </div>
+    </form>
 
     <!-- RIGHT SIDE -->
     <div class="flex items-center space-x-6 ml-8">
@@ -32,12 +33,10 @@
         <!-- NOTIFICATION -->
         <a href="{{ route('school-head.notifications.index') }}" class="relative p-2 hover:bg-gray-100 rounded-lg">
             <i data-lucide="bell" class="w-6 h-6 text-gray-600"></i>
-            @if ($unreadNotifications > 0)
-                <span data-notification-count
-                    class="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full px-1 {{ ($unreadNotifications ?? 0) > 0 ? '' : 'hidden' }}">
-                    {{ $unreadNotifications ?? 0 }}
-                </span>
-            @endif
+            <span data-notification-count
+                class="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full px-1 {{ $unreadNotifications > 0 ? '' : 'hidden' }}">
+                {{ $unreadNotifications }}
+            </span>
         </a>
 
         <!-- PROFILE -->

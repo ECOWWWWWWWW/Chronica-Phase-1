@@ -883,6 +883,34 @@ class LessonController extends Controller
         return view('teacher.settings');
     }
 
+    public function searchLessons(Request $request)
+    {
+        $search = trim($request->input('q'));
+
+        $lessons = Lesson::with(['teacher', 'approver'])
+            ->when(Auth::user()->role === 'teacher', function ($query) {
+                $query->where('teacher_id', Auth::id());
+            })
+            ->when(Auth::user()->role === 'school_head', function ($query) {
+                $query->whereIn('status', ['pending', 'approved', 'returned', 'rejected']);
+            })
+            ->when($search, function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('title', 'like', "%{$search}%")
+                        ->orWhere('subject', 'like', "%{$search}%")
+                        ->orWhere('grade_level', 'like', "%{$search}%")
+                        ->orWhere('section', 'like', "%{$search}%")
+                        ->orWhere('term', 'like', "%{$search}%")
+                        ->orWhere('status', 'like', "%{$search}%");
+                });
+            })
+            ->latest('updated_at')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('lesson-search.index', compact('lessons', 'search'));
+    }
+
     private function generateUniqueLessonTitle(string $baseTitle, ?int $teacherId = null, ?int $ignoreLessonId = null): string
     {
         $teacherId = $teacherId ?? Auth::id();

@@ -25,6 +25,10 @@ class Lesson extends Model
         'remarks',
         'submitted_at',
         'approved_at',
+
+        // Approval fields
+        'approved_by',
+        'e_signature',
     ];
 
     protected $casts = [
@@ -35,5 +39,10 @@ class Lesson extends Model
     public function teacher()
     {
         return $this->belongsTo(User::class, 'teacher_id');
+    }
+
+    public function approver()
+    {
+        return $this->belongsTo(User::class, 'approved_by');
     }
 }

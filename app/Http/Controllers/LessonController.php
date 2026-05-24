@@ -283,6 +283,168 @@ class LessonController extends Controller
         ));
     }
 
+    public function approvalQueue()
+    {
+        $lessons = Lesson::with('teacher')
+            ->where('status', 'pending')
+            ->latest('submitted_at')
+            ->get();
+
+        $pendingLessons = $lessons->map(function ($lesson) {
+            $submittedAt = $lesson->submitted_at ?? $lesson->created_at;
+
+            $daysWaiting = $submittedAt
+                ? $submittedAt->diffInDays(now())
+                : 0;
+
+            return [
+                'id' => $lesson->id,
+                'teacher' => $lesson->teacher
+                    ? trim(($lesson->teacher->fname ?? '') . ' ' . ($lesson->teacher->lname ?? ''))
+                    : 'Unknown Teacher',
+                'subject' => $lesson->subject ?? 'N/A',
+                'grade' => $lesson->grade_level ?? 'N/A',
+                'section' => $lesson->section ?? 'N/A',
+                'topic' => $lesson->title ?? 'Untitled Lesson Plan',
+                'quarter' => $lesson->term ?? 'N/A',
+                'dateSubmitted' => $submittedAt
+                    ? $submittedAt->format('Y-m-d h:i A')
+                    : 'Not submitted',
+                'daysWaiting' => $daysWaiting,
+                'priority' => $daysWaiting >= 2 ? 'high' : ($daysWaiting >= 1 ? 'medium' : 'high'),
+            ];
+        })->toArray();
+
+        return view('head.approval-queue', compact('pendingLessons'));
+    }
+
+    public function reviewLesson(Lesson $lesson)
+    {
+        $lesson->load('teacher', 'approver');
+
+        $lessonData = [
+            'id' => $lesson->id,
+            'teacher' => $lesson->teacher
+                ? trim(($lesson->teacher->fname ?? '') . ' ' . ($lesson->teacher->lname ?? ''))
+                : 'Unknown Teacher',
+
+            'learningArea' => $lesson->subject ?? 'N/A',
+            'gradeLevel' => $lesson->grade_level ?? 'N/A',
+            'week' => $lesson->term ?? 'N/A',
+            'sectionTime' => $lesson->section ?? 'N/A',
+            'submittedDate' => $lesson->submitted_at
+                ? $lesson->submitted_at->format('Y-m-d')
+                : 'Not submitted',
+            'status' => $lesson->status,
+
+            'learningCompetency' => $lesson->title ?? 'Untitled Lesson Plan',
+
+            'objectives' => [
+                'cognitive' => [
+                    'No cognitive objective provided',
+                    'No cognitive objective provided',
+                    'No cognitive objective provided',
+                    'No cognitive objective provided',
+                ],
+                'psychomotor' => [
+                    'No psychomotor objective provided',
+                    'No psychomotor objective provided',
+                    'No psychomotor objective provided',
+                    'No psychomotor objective provided',
+                ],
+                'affective' => [
+                    'No affective objective provided',
+                    'No affective objective provided',
+                    'No affective objective provided',
+                    'No affective objective provided',
+                ],
+            ],
+
+            'learningResources' => 'No learning resources provided.',
+            'emergencyResources' => null,
+
+            'selfCheck' => [
+                'alignedObjectives' => false,
+                'learningDesign' => false,
+                'assessmentStrategies' => false,
+                'integrationStrategies' => false,
+                'supportOpportunities' => false,
+            ],
+
+            'sessions' => [
+                'preLesson' => [
+                    'No pre-lesson activity provided',
+                    'No pre-lesson activity provided',
+                    'No pre-lesson activity provided',
+                    'No pre-lesson activity provided',
+                ],
+                'learningExperience' => [
+                    'No learning experience provided',
+                    'No learning experience provided',
+                    'No learning experience provided',
+                    'No learning experience provided',
+                ],
+            ],
+
+            'learnerEngagement' => 'No learner engagement provided.',
+            'integrationDescription' => 'No integration description provided.',
+            'formativeAssessment' => 'No formative assessment provided.',
+            'extendedLearning' => 'No extended learning provided.',
+            'teachingReflections' => [
+                'No reflection provided.',
+                'No reflection provided.',
+                'No reflection provided.',
+                'No reflection provided.',
+            ],
+
+            'aiDeclaration' => 'No AI declaration provided.',
+            'aiAssisted' => false,
+
+            'preparedBy' => $lesson->teacher
+                ? trim(($lesson->teacher->fname ?? '') . ' ' . ($lesson->teacher->lname ?? ''))
+                : 'Unknown Teacher',
+
+            'checkedBy' => $lesson->approver
+                ? trim(($lesson->approver->fname ?? '') . ' ' . ($lesson->approver->lname ?? ''))
+                : '',
+        ];
+
+        return view('head.modal.review-lesson', compact('lessonData', 'lesson'));
+    }
+
+    public function reviewAction(Request $request, Lesson $lesson)
+    {
+        $request->validate([
+            'action_type' => ['required', 'in:approve,return,revise'],
+            'signature' => ['required', 'string', 'max:255'],
+            'comment' => ['nullable', 'string'],
+        ]);
+
+        if ($request->action_type === 'approve') {
+            $lesson->status = 'approved';
+            $lesson->approved_at = now();
+        }
+
+        if ($request->action_type === 'return') {
+            $lesson->status = 'returned';
+            $lesson->approved_at = null;
+        }
+
+        if ($request->action_type === 'revise') {
+            $lesson->status = 'rejected';
+            $lesson->approved_at = null;
+        }
+
+        $lesson->remarks = $request->comment;
+        $lesson->approved_by = Auth::id();
+        $lesson->e_signature = $request->signature;
+        $lesson->save();
+
+        return redirect()
+            ->route('head.approve')
+            ->with('success', 'Lesson review action saved successfully.');
+    }
+
     public function draft()
     {
         $lessons = Lesson::where('teacher_id', Auth::id())
@@ -431,7 +593,13 @@ class LessonController extends Controller
 
     public function approved()
     {
-        return view('teacher.approved-lesson');
+        $approvedLessons = Lesson::with('approver')
+            ->where('teacher_id', Auth::id())
+            ->where('status', 'approved')
+            ->orderByDesc('approved_at')
+            ->get();
+
+        return view('teacher.approved-lesson', compact('approvedLessons'));
     }
 
     public function approveLesson(Lesson $lesson)

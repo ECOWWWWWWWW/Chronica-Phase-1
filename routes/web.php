@@ -9,11 +9,9 @@ Route::get('/', function () {
     return view('auth.login');
 });
 
-
-
 Route::middleware(['auth', 'teacher'])->group(function () {
 
-    Route::get('/dashboard', [LessonController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [LessonController::class, 'index'])->name('teacher.dashboard');
     Route::get('/lesson', [LessonController::class, 'create'])->name('lesson.create-lesson');
     Route::post('/lesson/create-from-template', [LessonController::class, 'createFromTemplate'])
         ->name('lesson.create-from-template');
@@ -35,7 +33,6 @@ Route::middleware(['auth', 'teacher'])->group(function () {
         ->name('lesson.destroy');
 
 
-
     Route::get('/notifications', [LessonController::class, 'notifications'])->name('notifications.index');
     Route::get('/settings', [LessonController::class, 'settings'])->name('settings');
 
@@ -45,13 +42,9 @@ Route::middleware(['auth', 'teacher'])->group(function () {
 });
 
 
-
-
-
-
 Route::middleware(['auth', 'admin'])->group(function () {
 
-    Route::get('/admin/dashboard', [AdminController::class, 'index'])->name('dashboard');
+    Route::get('/admin/dashboard', [AdminController::class, 'index'])->name('admin.dashboard');
     Route::get('/admin_profile/{id}', [AdminController::class, 'showProfile'])->name('admin_profile');
     Route::get('/user_management/', [AdminController::class, 'users'])->name('admin.users');
     Route::get('/melc/', [AdminController::class, 'melc'])->name('admin.melc');
@@ -66,13 +59,32 @@ Route::middleware(['auth', 'admin'])->group(function () {
 //School Head
 Route::middleware(['auth', 'school_head'])->group(function () {
 
-    Route::get('/head/dashboard', [AdminController::class, 'head'])->name('dashboard');
-    Route::get('/school-head/settings', [ProfileController::class, 'headSettings'])->name('dashboard');
+    Route::get('/school-head/dashboard', [AdminController::class, 'head'])->name('head.dashboard');
+
+    Route::get('/school-head/settings', [ProfileController::class, 'headSettings'])->name('head.settings');
+
+    Route::get('/school-head/queue', [LessonController::class, 'approvalQueue'])->name('head.approve');
+
+    Route::get('/school-head/review/{lesson}', [LessonController::class, 'reviewLesson'])
+        ->name('school-head.review');
+
+    Route::post('/school-head/review/{lesson}/action', [LessonController::class, 'reviewAction'])
+        ->name('school-head.review.action');
+
+    Route::get('/school-head/submitted-lessons', [LessonController::class, 'schoolHeadSubmittedLessons'])
+        ->name('school-head.submitted-lessons');
+
+    Route::get('/school-head/lesson/{lesson}/view', [LessonController::class, 'schoolHeadViewLesson'])
+        ->name('school-head.lesson.view');
+
     Route::patch('/school-head/lesson/{lesson}/approve', [LessonController::class, 'approveLesson'])
         ->name('school-head.lesson.approve');
+
     Route::patch('/school-head/lesson/{lesson}/reject', [LessonController::class, 'rejectLesson'])
         ->name('school-head.lesson.reject');
 
+    Route::patch('/school-head/lesson/{lesson}/return', [LessonController::class, 'returnLesson'])
+        ->name('school-head.lesson.return');
 
     Route::get('/school-head/notifications', [LessonController::class, 'notifications'])
         ->name('school-head.notifications.index');

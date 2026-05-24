@@ -25,7 +25,6 @@ return new class extends Migration
             $table->string('section')->nullable();
             $table->string('grade_level')->nullable();
             $table->string('term')->nullable();
-            
 
             // ONLYOFFICE document file details
             $table->string('file_path')->nullable();
@@ -43,8 +42,16 @@ return new class extends Migration
                 'archived'
             ])->default('draft');
 
-            // Optional admin feedback/comment
+            // Optional admin/school head feedback/comment
             $table->text('remarks')->nullable();
+
+            // Approval fields
+            $table->foreignId('approved_by')
+                ->nullable()
+                ->constrained('users')
+                ->nullOnDelete();
+
+            $table->string('e_signature')->nullable();
 
             // Timestamps
             $table->timestamp('submitted_at')->nullable();

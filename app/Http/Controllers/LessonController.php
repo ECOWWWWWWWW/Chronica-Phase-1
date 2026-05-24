@@ -61,7 +61,7 @@ class LessonController extends Controller
             'grade_level' => $validated['grade_level'] ?? $lesson->grade_level,
             'content' => $validated['content'] ?? '',
             'status' => $validated['status'] ?? $lesson->status,
-            'document_key' => 'lesson-' . $lesson->id . '-' . time(),
+            // 'document_key' => 'lesson-' . $lesson->id . '-' . time(),
         ]);
 
         return response()->json([

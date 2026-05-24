@@ -42,7 +42,7 @@
             @endif
 
             <!-- Page Content -->
-            <main class="flex-1 min-h-0 overflow-hidden @hasSection('fullwidth')
+            <main class="flex-1 min-h-0 overflow-y-auto @hasSection('fullwidth')
 p-0
 @else
 p-6

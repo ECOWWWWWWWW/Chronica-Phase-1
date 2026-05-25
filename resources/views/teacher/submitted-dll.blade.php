@@ -116,9 +116,51 @@
                                 @endif
                             </td>
 
-                            <td class="py-4 px-6 text-sm text-gray-700">
+                            <td class="py-4 px-6 text-sm text-gray-700 max-w-xs">
                                 @if ($lesson->status === 'returned')
-                                    {{ $lesson->remarks ?? 'No feedback provided.' }}
+                                    @php
+                                        $feedback = $lesson->remarks ?? 'No feedback provided.';
+                                        $wordCount = str_word_count(strip_tags($feedback));
+                                    @endphp
+
+                                    @if ($wordCount > 10)
+                                        <div>
+                                            <p class="text-sm text-gray-700">
+                                                {{ \Illuminate\Support\Str::words($feedback, 10, '...') }}
+                                            </p>
+
+                                            <button type="button"
+                                                onclick="openFeedbackModal('feedback-modal-{{ $lesson->id }}')"
+                                                class="text-gray-500 hover:text-gray-700" style="font-size: 12px;">
+                                                See more...
+                                            </button>
+                                        </div>
+
+                                        <!-- Feedback Modal -->
+                                        <div id="feedback-modal-{{ $lesson->id }}"
+                                            class="hidden fixed inset-0 z-50 items-center justify-center bg-black bg-opacity-40">
+
+                                            <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 relative p-6">
+
+                                                <!-- X Button -->
+                                                <button type="button"
+                                                    onclick="closeFeedbackModal('feedback-modal-{{ $lesson->id }}')"
+                                                    class="absolute top-3 right-3 text-gray-500 hover:text-gray-800 text-xl">
+                                                    &times;
+                                                </button>
+
+                                                <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                                                    Feedback Message
+                                                </h2>
+
+                                                <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
+                                                    {{ $feedback }}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    @else
+                                        {{ $feedback }}
+                                    @endif
                                 @else
                                     <span class="text-gray-400">N/A</span>
                                 @endif
@@ -230,4 +272,28 @@
         </div>
 
     </div>
+
+    </div>
+
+    <script>
+        function openFeedbackModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeFeedbackModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.addEventListener('click', function(event) {
+            if (event.target.classList.contains('bg-opacity-40')) {
+                event.target.classList.add('hidden');
+                event.target.classList.remove('flex');
+            }
+        });
+    </script>
+
 @endsection

@@ -73,6 +73,11 @@ Route::middleware(['auth', 'school_head'])->group(function () {
 
     Route::get('/school-head/dashboard', [AdminController::class, 'head'])->name('head.dashboard');
 
+    Route::get('/school-head/teacher-monitoring', [LessonController::class, 'teacherMonitoring'])
+        ->name('school-head.monitoring');
+
+    Route::get('/school-head/dashboard', [AdminController::class, 'head'])->name('head.dashboard');
+
     Route::get('/school-head/settings', [ProfileController::class, 'headSettings'])->name('head.settings');
 
     Route::get('/school-head/queue', [LessonController::class, 'approvalQueue'])->name('head.approve');

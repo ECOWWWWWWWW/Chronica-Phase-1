@@ -71,6 +71,224 @@ class LessonController extends Controller
         ]);
     }
 
+    public function teacherMonitoring()
+    {
+        abort_unless(Auth::user()->role === 'school_head', 403);
+
+        $startOfWeek = now()->startOfWeek();
+        $endOfWeek = now()->endOfWeek();
+
+        $lastWeekStart = now()->subWeek()->startOfWeek();
+        $lastWeekEnd = now()->subWeek()->endOfWeek();
+
+        /*
+    |--------------------------------------------------------------------------
+    | Key Metrics
+    |--------------------------------------------------------------------------
+    */
+
+        $totalSubmissions = Lesson::whereNotNull('submitted_at')->count();
+
+        $lastWeekSubmissions = Lesson::whereNotNull('submitted_at')
+            ->whereBetween('submitted_at', [$lastWeekStart, $lastWeekEnd])
+            ->count();
+
+        $thisWeekSubmissions = Lesson::whereNotNull('submitted_at')
+            ->whereBetween('submitted_at', [$startOfWeek, $endOfWeek])
+            ->count();
+
+        $submissionGrowth = $lastWeekSubmissions > 0
+            ? round((($thisWeekSubmissions - $lastWeekSubmissions) / $lastWeekSubmissions) * 100)
+            : ($thisWeekSubmissions > 0 ? 100 : 0);
+
+        $reviewedCount = Lesson::whereIn('status', ['approved', 'returned'])->count();
+
+        $approvedCount = Lesson::where('status', 'approved')->count();
+
+        $approvalRate = $reviewedCount > 0
+            ? round(($approvedCount / $reviewedCount) * 100)
+            : 0;
+
+        $lastWeekReviewedCount = Lesson::whereIn('status', ['approved', 'returned'])
+            ->whereBetween('updated_at', [$lastWeekStart, $lastWeekEnd])
+            ->count();
+
+        $lastWeekApprovedCount = Lesson::where('status', 'approved')
+            ->whereBetween('updated_at', [$lastWeekStart, $lastWeekEnd])
+            ->count();
+
+        $lastWeekApprovalRate = $lastWeekReviewedCount > 0
+            ? round(($lastWeekApprovedCount / $lastWeekReviewedCount) * 100)
+            : 0;
+
+        $approvalRateChange = $approvalRate - $lastWeekApprovalRate;
+
+        $reviewedLessons = Lesson::whereNotNull('submitted_at')
+            ->whereNotNull('approved_at')
+            ->where('status', 'approved')
+            ->get();
+
+        $averageReviewTime = $reviewedLessons->count() > 0
+            ? round($reviewedLessons->avg(function ($lesson) {
+                return $lesson->submitted_at->diffInHours($lesson->approved_at);
+            }), 1)
+            : 0;
+
+        $lastWeekReviewedLessons = Lesson::whereNotNull('submitted_at')
+            ->whereNotNull('approved_at')
+            ->where('status', 'approved')
+            ->whereBetween('approved_at', [$lastWeekStart, $lastWeekEnd])
+            ->get();
+
+        $lastWeekAverageReviewTime = $lastWeekReviewedLessons->count() > 0
+            ? round($lastWeekReviewedLessons->avg(function ($lesson) {
+                return $lesson->submitted_at->diffInHours($lesson->approved_at);
+            }), 1)
+            : 0;
+
+        $averageReviewTimeChange = round($averageReviewTime - $lastWeekAverageReviewTime, 1);
+
+        $totalTeachers = User::where('role', 'teacher')->count();
+
+        $activeTeachers = User::where('role', 'teacher')
+            ->whereHas('lessons', function ($query) {
+                $query->whereNotNull('submitted_at');
+            })
+            ->count();
+
+        /*
+    |--------------------------------------------------------------------------
+    | Weekly Submissions Chart
+    |--------------------------------------------------------------------------
+    */
+
+        $weeklySubmissions = collect([
+            ['id' => 'mon', 'day' => 'Mon', 'date' => now()->startOfWeek()->copy()],
+            ['id' => 'tue', 'day' => 'Tue', 'date' => now()->startOfWeek()->copy()->addDay()],
+            ['id' => 'wed', 'day' => 'Wed', 'date' => now()->startOfWeek()->copy()->addDays(2)],
+            ['id' => 'thu', 'day' => 'Thu', 'date' => now()->startOfWeek()->copy()->addDays(3)],
+            ['id' => 'fri', 'day' => 'Fri', 'date' => now()->startOfWeek()->copy()->addDays(4)],
+            ['id' => 'sat', 'day' => 'Sat', 'date' => now()->startOfWeek()->copy()->addDays(5)],
+            ['id' => 'sun', 'day' => 'Sun', 'date' => now()->startOfWeek()->copy()->addDays(6)],
+        ])->map(function ($day) {
+            $dateStart = $day['date']->copy()->startOfDay();
+            $dateEnd = $day['date']->copy()->endOfDay();
+
+            return [
+                'id' => $day['id'],
+                'day' => $day['day'],
+                'submitted' => Lesson::whereNotNull('submitted_at')
+                    ->whereBetween('submitted_at', [$dateStart, $dateEnd])
+                    ->count(),
+                'approved' => Lesson::where('status', 'approved')
+                    ->whereBetween('approved_at', [$dateStart, $dateEnd])
+                    ->count(),
+                'revised' => Lesson::where('status', 'returned')
+                    ->whereBetween('updated_at', [$dateStart, $dateEnd])
+                    ->count(),
+            ];
+        });
+
+        /*
+    |--------------------------------------------------------------------------
+    | Teacher Activity Table
+    |--------------------------------------------------------------------------
+    */
+
+        $teacherActivity = User::where('role', 'teacher')
+            ->withCount([
+                'lessons as submitted' => function ($query) {
+                    $query->whereNotNull('submitted_at');
+                },
+                'lessons as approved' => function ($query) {
+                    $query->where('status', 'approved');
+                },
+                'lessons as pending' => function ($query) {
+                    $query->where('status', 'pending');
+                },
+                'lessons as returned' => function ($query) {
+                    $query->where('status', 'returned');
+                },
+            ])
+            ->get()
+            ->map(function ($teacher) {
+                $name = trim(($teacher->fname ?? '') . ' ' . ($teacher->lname ?? ''));
+
+                if ($name === '') {
+                    $name = $teacher->name ?? 'Unknown Teacher';
+                }
+
+                $reviewed = $teacher->approved + $teacher->returned;
+
+                $approvalRate = $reviewed > 0
+                    ? round(($teacher->approved / $reviewed) * 100)
+                    : 0;
+
+                return [
+                    'id' => $teacher->id,
+                    'name' => $name,
+                    'submitted' => $teacher->submitted,
+                    'approved' => $teacher->approved,
+                    'pending' => $teacher->pending,
+                    'returned' => $teacher->returned,
+                    'approvalRate' => $approvalRate,
+                ];
+            })
+            ->sortByDesc('submitted')
+            ->values();
+
+        /*
+    |--------------------------------------------------------------------------
+    | Subject Distribution Chart
+    |--------------------------------------------------------------------------
+    */
+
+        $subjectDistribution = Lesson::selectRaw('COALESCE(subject, "No Subject") as subject, COUNT(*) as count')
+            ->whereNotNull('submitted_at')
+            ->groupBy('subject')
+            ->orderByDesc('count')
+            ->get()
+            ->map(function ($item) {
+                return [
+                    'id' => Str::slug($item->subject),
+                    'subject' => $item->subject,
+                    'count' => $item->count,
+                ];
+            });
+
+        /*
+    |--------------------------------------------------------------------------
+    | Insights
+    |--------------------------------------------------------------------------
+    */
+
+        $topPerformer = $teacherActivity->sortByDesc('approvalRate')->first();
+
+        $mostActive = $teacherActivity->sortByDesc('submitted')->first();
+
+        $needsAttention = $teacherActivity
+            ->filter(fn($teacher) => $teacher['submitted'] > 0)
+            ->sortBy('approvalRate')
+            ->first();
+
+        return view('head.monitor', compact(
+            'totalSubmissions',
+            'submissionGrowth',
+            'approvalRate',
+            'approvalRateChange',
+            'averageReviewTime',
+            'averageReviewTimeChange',
+            'activeTeachers',
+            'totalTeachers',
+            'weeklySubmissions',
+            'teacherActivity',
+            'subjectDistribution',
+            'topPerformer',
+            'mostActive',
+            'needsAttention'
+        ));
+    }
+
     public function edit(Lesson $lesson)
     {
         abort_unless($lesson->teacher_id === Auth::id(), 403);
@@ -508,34 +726,24 @@ class LessonController extends Controller
 
         $validated = $request->validate([
             'action_type' => ['required', 'in:approve,return'],
-            'signature' => ['required', 'string', 'max:255'],
+            'signature' => ['required_if:action_type,approve', 'nullable', 'string', 'max:255'],
             'comment' => ['nullable', 'string', 'max:1000'],
         ]);
-
-        if ($validated['action_type'] === 'approve') {
-            $status = 'approved';
-            $approvedAt = now();
-            $title = 'Lesson Approved';
-            $message = 'Your lesson "' . $lesson->title . '" has been approved.';
-            $type = 'lesson_approved';
-        } else {
-            $status = 'returned';
-            $approvedAt = null;
-            $title = 'Revision Needed';
-            $message = 'Your lesson "' . $lesson->title . '" needs revision. Please check the feedback.';
-            $type = 'lesson_returned';
-        }
 
         if ($validated['action_type'] === 'approve') {
             $lesson->update([
                 'status' => 'approved',
                 'approved_at' => now(),
                 'approved_by' => Auth::id(),
-                'e_signature' => $validated['signature'],
+                'e_signature' => $validated['signature'] ?? null,
                 'remarks' => $validated['comment'] ?? null,
                 'has_revision_changes' => false,
                 'is_revision_resubmitted' => false,
             ]);
+
+            $title = 'Lesson Approved';
+            $message = 'Your lesson "' . $lesson->title . '" has been approved.';
+            $type = 'lesson_approved';
         } else {
             $lesson->update([
                 'status' => 'returned',
@@ -547,6 +755,10 @@ class LessonController extends Controller
                 'is_revision_resubmitted' => false,
                 'document_key' => 'lesson-' . uniqid() . '-' . time(),
             ]);
+
+            $title = 'Revision Needed';
+            $message = 'Your lesson "' . $lesson->title . '" needs revision. Please check the feedback.';
+            $type = 'lesson_returned';
         }
 
         AppNotification::create([

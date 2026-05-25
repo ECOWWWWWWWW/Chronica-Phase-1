@@ -131,8 +131,8 @@
 
                     <div class="bg-white rounded-lg p-6 shadow-md">
                         <div class="text-sm text-gray-600 mb-2">Avg. Review Time</div>
-                        <div class="text-3xl" style="color: #10B981;">
-                            2.3h
+                        <div class="text-3xl mb-1" style="color: #10B981;">
+                            {{ $averageReviewTime ?? 0 }}h
                         </div>
                     </div>
 

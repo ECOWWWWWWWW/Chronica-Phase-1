@@ -19,7 +19,7 @@
             $menuItems = [
                 ['icon' => 'layout-dashboard', 'label' => 'Dashboard', 'path' => '/school-head/dashboard'],
                 ['icon' => 'clipboard-check', 'label' => 'Approval Queue', 'path' => '/school-head/queue'],
-                ['icon' => 'bar-chart-3', 'label' => 'Monitoring', 'path' => '/school-head/monitoring'],
+                ['icon' => 'bar-chart-3', 'label' => 'Monitoring', 'path' => '/school-head/teacher-monitoring'],
                 ['icon' => 'file-stack', 'label' => 'Reports', 'path' => '/school-head/reports'],
                 ['icon' => 'users', 'label' => 'Teachers', 'path' => '/school-head/teachers'],
                 ['icon' => 'settings', 'label' => 'Settings', 'path' => '/school-head/settings'],

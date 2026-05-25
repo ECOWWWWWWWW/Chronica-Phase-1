@@ -93,9 +93,13 @@ class LessonController extends Controller
             'callbackUrl' => $callbackUrl,
         ]);
 
-
-
         $canEditDocument = in_array($lesson->status, ['draft', 'returned']);
+
+        if ($lesson->status === 'returned' && ! $lesson->has_revision_changes) {
+            $lesson->update([
+                'has_revision_changes' => true,
+            ]);
+        }
 
         $config = [
             'document' => [
@@ -634,6 +638,7 @@ class LessonController extends Controller
         $lesson = Lesson::create([
             'teacher_id' => Auth::id(),
             'title' => $title,
+
             'subject' => $validated['subject'] ?? null,
             'grade_level' => $validated['grade_level'] ?? null,
             'content' => null,

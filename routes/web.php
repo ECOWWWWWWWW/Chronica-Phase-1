@@ -73,6 +73,9 @@ Route::middleware(['auth', 'school_head'])->group(function () {
 
     Route::get('/school-head/dashboard', [AdminController::class, 'head'])->name('head.dashboard');
 
+    Route::get('/school-head/reports', [LessonController::class, 'reports'])
+        ->name('school-head.reports');
+
     Route::get('/school-head/teacher-monitoring', [LessonController::class, 'teacherMonitoring'])
         ->name('school-head.monitoring');
 

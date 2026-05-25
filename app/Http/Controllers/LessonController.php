@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use App\Models\User;
 use App\Models\AppNotification;
+use Illuminate\Support\Facades\DB;
 
 class LessonController extends Controller
 {
@@ -464,7 +465,7 @@ class LessonController extends Controller
         $data = $request->all();
 
         try {
-            if (($data['status'] ?? null) == 2 && isset($data['url'])) {
+            if (in_array(($data['status'] ?? null), [2, 6]) && isset($data['url'])) {
                 Log::info('ONLYOFFICE trying to download edited file', [
                     'url' => $data['url'],
                 ]);
@@ -1314,5 +1315,249 @@ class LessonController extends Controller
         }
 
         return $title;
+    }
+
+    public function reports()
+    {
+        abort_unless(Auth::user()->role === 'school_head', 403);
+
+        $dateRange = request('date_range', 'this-year');
+        $reportType = request('report_type', 'overview');
+
+        /*
+    |--------------------------------------------------------------------------
+    | Date Range Filter
+    |--------------------------------------------------------------------------
+    */
+
+        $now = now();
+
+        if ($dateRange === 'this-week') {
+            $startDate = $now->copy()->startOfWeek();
+            $endDate = $now->copy()->endOfWeek();
+        } elseif ($dateRange === 'this-month') {
+            $startDate = $now->copy()->startOfMonth();
+            $endDate = $now->copy()->endOfMonth();
+        } elseif ($dateRange === 'this-quarter') {
+            $startDate = $now->copy()->firstOfQuarter();
+            $endDate = $now->copy()->lastOfQuarter();
+        } else {
+            // School year example: June to May
+            $currentYear = $now->year;
+
+            if ($now->month >= 6) {
+                $startDate = now()->setDate($currentYear, 6, 1)->startOfDay();
+                $endDate = now()->setDate($currentYear + 1, 5, 31)->endOfDay();
+            } else {
+                $startDate = now()->setDate($currentYear - 1, 6, 1)->startOfDay();
+                $endDate = now()->setDate($currentYear, 5, 31)->endOfDay();
+            }
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Summary Cards
+    |--------------------------------------------------------------------------
+    */
+
+        $totalSubmissions = Lesson::whereNotNull('submitted_at')
+            ->whereBetween('submitted_at', [$startDate, $endDate])
+            ->count();
+
+        $reviewedCount = Lesson::whereIn('status', ['approved', 'returned'])
+            ->whereBetween('updated_at', [$startDate, $endDate])
+            ->count();
+
+        $approvedCount = Lesson::where('status', 'approved')
+            ->whereBetween('updated_at', [$startDate, $endDate])
+            ->count();
+
+        $approvalRate = $reviewedCount > 0
+            ? round(($approvedCount / $reviewedCount) * 100, 1)
+            : 0;
+
+        $reviewedLessons = Lesson::where('status', 'approved')
+            ->whereNotNull('submitted_at')
+            ->whereNotNull('approved_at')
+            ->whereBetween('approved_at', [$startDate, $endDate])
+            ->get();
+
+        $averageReviewTime = $reviewedLessons->count() > 0
+            ? round($reviewedLessons->avg(function ($lesson) {
+                return $lesson->submitted_at->diffInMinutes($lesson->approved_at) / 60;
+            }), 1)
+            : 0;
+
+        $totalTeachers = User::where('role', 'teacher')->count();
+
+        $activeTeachers = User::where('role', 'teacher')
+            ->whereHas('lessons', function ($query) use ($startDate, $endDate) {
+                $query->whereNotNull('submitted_at')
+                    ->whereBetween('submitted_at', [$startDate, $endDate]);
+            })
+            ->count();
+
+        $participationRate = $totalTeachers > 0
+            ? round(($activeTeachers / $totalTeachers) * 100)
+            : 0;
+
+        /*
+    |--------------------------------------------------------------------------
+    | Monthly Submission Graph
+    | Rolling 7 months including current month.
+    | If current month is January: Jul, Aug, Sep, Oct, Nov, Dec, Jan.
+    | If February: Aug, Sep, Oct, Nov, Dec, Jan, Feb.
+    |--------------------------------------------------------------------------
+    */
+
+        $monthlyData = collect();
+
+        for ($i = 6; $i >= 0; $i--) {
+            $monthDate = now()->copy()->subMonths($i);
+
+            $monthStart = $monthDate->copy()->startOfMonth();
+            $monthEnd = $monthDate->copy()->endOfMonth();
+
+            $monthlyData->push([
+                'id' => strtolower($monthDate->format('M')),
+                'month' => $monthDate->format('M'),
+                'submitted' => Lesson::whereNotNull('submitted_at')
+                    ->whereBetween('submitted_at', [$monthStart, $monthEnd])
+                    ->count(),
+                'approved' => Lesson::where('status', 'approved')
+                    ->whereBetween('approved_at', [$monthStart, $monthEnd])
+                    ->count(),
+                'revised' => Lesson::where('status', 'returned')
+                    ->whereBetween('updated_at', [$monthStart, $monthEnd])
+                    ->count(),
+            ]);
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Status Distribution
+    |--------------------------------------------------------------------------
+    */
+
+        $statusDistribution = collect([
+            [
+                'id' => 'approved',
+                'name' => 'Approved',
+                'value' => Lesson::where('status', 'approved')
+                    ->whereBetween('updated_at', [$startDate, $endDate])
+                    ->count(),
+                'color' => '#10B981',
+            ],
+            [
+                'id' => 'pending',
+                'name' => 'Pending',
+                'value' => Lesson::where('status', 'pending')
+                    ->whereBetween('submitted_at', [$startDate, $endDate])
+                    ->count(),
+                'color' => '#F59E0B',
+            ],
+            [
+                'id' => 'returned',
+                'name' => 'For Revision',
+                'value' => Lesson::where('status', 'returned')
+                    ->whereBetween('updated_at', [$startDate, $endDate])
+                    ->count(),
+                'color' => '#DC2626',
+            ],
+        ]);
+
+        /*
+    |--------------------------------------------------------------------------
+    | Department Performance
+    | Since your DB has no department column, this uses subject as department.
+    |--------------------------------------------------------------------------
+    */
+
+        $subjects = Lesson::select('subject')
+            ->whereNotNull('subject')
+            ->where('subject', '!=', '')
+            ->distinct()
+            ->orderBy('subject')
+            ->pluck('subject');
+
+        $departmentPerformance = $subjects->map(function ($subject) use ($startDate, $endDate) {
+            $submitted = Lesson::where('subject', $subject)
+                ->whereNotNull('submitted_at')
+                ->whereBetween('submitted_at', [$startDate, $endDate])
+                ->count();
+
+            $approved = Lesson::where('subject', $subject)
+                ->where('status', 'approved')
+                ->whereBetween('updated_at', [$startDate, $endDate])
+                ->count();
+
+            $rate = $submitted > 0
+                ? round(($approved / $submitted) * 100)
+                : 0;
+
+            return [
+                'id' => \Illuminate\Support\Str::slug($subject),
+                'department' => $subject,
+                'submitted' => $submitted,
+                'approved' => $approved,
+                'rate' => $rate,
+            ];
+        })->values();
+
+        /*
+    |--------------------------------------------------------------------------
+    | Quarterly Summary
+    |--------------------------------------------------------------------------
+    */
+
+        $quarterData = collect([
+            ['id' => 'q1', 'quarter' => 'Q1', 'months' => [6, 7, 8]],
+            ['id' => 'q2', 'quarter' => 'Q2', 'months' => [9, 10, 11]],
+            ['id' => 'q3', 'quarter' => 'Q3', 'months' => [12, 1, 2]],
+            ['id' => 'q4', 'quarter' => 'Q4', 'months' => [3, 4, 5]],
+        ])->map(function ($quarter) use ($startDate, $endDate) {
+            $lessons = Lesson::whereNotNull('submitted_at')
+                ->whereBetween('submitted_at', [$startDate, $endDate])
+                ->whereIn(DB::raw('MONTH(submitted_at)'), $quarter['months'])
+                ->get();
+
+            $approved = $lessons->where('status', 'approved')->count();
+
+            $approvedWithReviewTime = $lessons
+                ->where('status', 'approved')
+                ->whereNotNull('approved_at');
+
+            $avgHours = $approvedWithReviewTime->count() > 0
+                ? round($approvedWithReviewTime->avg(function ($lesson) {
+                    return $lesson->submitted_at->diffInMinutes($lesson->approved_at) / 60;
+                }), 1)
+                : 0;
+
+            return [
+                'id' => $quarter['id'],
+                'quarter' => $quarter['quarter'],
+                'total' => $lessons->count(),
+                'approved' => $approved,
+                'avgTime' => $avgHours . 'h',
+            ];
+        });
+
+        $schoolYearLabel = $startDate->format('Y') . '-' . $endDate->format('Y');
+
+        return view('head.report', compact(
+            'dateRange',
+            'reportType',
+            'totalSubmissions',
+            'approvalRate',
+            'averageReviewTime',
+            'activeTeachers',
+            'totalTeachers',
+            'participationRate',
+            'monthlyData',
+            'statusDistribution',
+            'departmentPerformance',
+            'quarterData',
+            'schoolYearLabel'
+        ));
     }
 }

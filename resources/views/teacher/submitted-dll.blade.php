@@ -101,7 +101,11 @@
                             </td>
 
                             <td class="py-4 px-6">
-                                @if ($lesson->status === 'pending')
+                                @if ($lesson->status === 'pending' && $lesson->is_revision_resubmitted)
+                                    <span class="px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-600">
+                                        Revision Resubmitted
+                                    </span>
+                                @elseif ($lesson->status === 'pending')
                                     <span class="px-3 py-1 rounded-full text-sm bg-yellow-100 text-yellow-600">
                                         Under Review
                                     </span>
@@ -170,6 +174,25 @@
                                                 </button>
                                             </form>
                                         @endif
+                                    @elseif ($lesson->status === 'pending' && $lesson->is_revision_resubmitted)
+                                        <a href="{{ route('lesson.view', $lesson) }}"
+                                            class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-white hover:opacity-90"
+                                            style="background-color: #2563EB">
+                                            <i data-lucide="eye" class="w-4 h-4"></i>
+                                            <span>View</span>
+                                        </a>
+
+                                        <form method="POST" action="{{ route('lesson.cancel-resubmission', $lesson) }}"
+                                            onsubmit="return confirm('Cancel this resubmission and edit the revision again?')">
+                                            @csrf
+                                            @method('PATCH')
+
+                                            <button type="submit"
+                                                class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg border border-red-300 text-red-600 hover:bg-red-50">
+                                                <i data-lucide="undo-2" class="w-4 h-4"></i>
+                                                <span>Cancel Resubmission</span>
+                                            </button>
+                                        </form>
                                     @else
                                         <a href="{{ route('lesson.view', $lesson) }}"
                                             class="inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-white hover:opacity-90"

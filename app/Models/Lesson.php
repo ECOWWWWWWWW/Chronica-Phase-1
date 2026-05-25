@@ -23,6 +23,8 @@ class Lesson extends Model
 
         'status',
         'remarks',
+        'has_revision_changes',
+        'is_revision_resubmitted',
         'submitted_at',
         'approved_at',
 

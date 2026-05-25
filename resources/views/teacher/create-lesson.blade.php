@@ -51,8 +51,6 @@
                     <select id="lesson-term-input"
                         class="w-28 sm:w-32 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700"
                         onchange="renameLesson()">
-                        class="w-32 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700"
-                        onchange="renameLesson()">
                         <option value="">Term</option>
                         <option value="Term 1" @selected(($lesson->term ?? '') === 'Term 1')>Term 1</option>
                         <option value="Term 2" @selected(($lesson->term ?? '') === 'Term 2')>Term 2</option>

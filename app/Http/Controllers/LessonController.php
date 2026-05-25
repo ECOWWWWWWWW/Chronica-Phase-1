@@ -653,14 +653,16 @@ class LessonController extends Controller
             return back()->with('error', 'Please complete the following before submitting: ' . implode(', ', $missing) . '.');
         }
 
+        $wasReturned = $lesson->status === 'returned';
+
         $lesson->update([
             'status' => 'pending',
             'submitted_at' => now(),
-            'remarks' => null,
             'approved_by' => null,
             'approved_at' => null,
             'e_signature' => null,
             'has_revision_changes' => false,
+            'is_revision_resubmitted' => $wasReturned,
         ]);
 
         $schoolHeads = User::where('role', 'school_head')->get();
@@ -681,12 +683,36 @@ class LessonController extends Controller
             ->with('success', 'Lesson submitted successfully.');
     }
 
+    public function cancelResubmission(Lesson $lesson)
+    {
+        abort_unless($lesson->teacher_id === Auth::id(), 403);
+
+        if ($lesson->status !== 'pending' || ! $lesson->is_revision_resubmitted) {
+            return back()->with('error', 'Only resubmitted revision lessons can be cancelled.');
+        }
+
+        $lesson->update([
+            'status' => 'returned',
+            'submitted_at' => null,
+            'has_revision_changes' => true,
+            'is_revision_resubmitted' => false,
+        ]);
+
+        return redirect()
+            ->route('lesson.dll')
+            ->with('success', 'Resubmission cancelled. You can edit the revision again.');
+    }
+
     public function moveToDraft(Lesson $lesson)
     {
         abort_unless($lesson->teacher_id === Auth::id(), 403);
 
-        if (! in_array($lesson->status, ['pending', 'returned'])) {
-            return back()->with('error', 'Only submitted or returned lessons can be moved back to drafts.');
+        if ($lesson->status !== 'pending') {
+            return back()->with('error', 'Only submitted lessons can be moved back to drafts.');
+        }
+
+        if ($lesson->is_revision_resubmitted) {
+            return back()->with('error', 'Revision resubmissions cannot be moved to drafts. Cancel the resubmission instead.');
         }
 
         $lesson->update([
@@ -998,6 +1024,10 @@ class LessonController extends Controller
 
         if (Auth::user()->role === 'school_head' && $lesson->status === 'pending') {
             return redirect()->route('school-head.review', $lesson);
+        }
+
+        if (Auth::user()->role === 'teacher' && $lesson->status === 'returned') {
+            return redirect()->route('lesson.edit', $lesson);
         }
 
         return redirect()->route('lesson.view', $lesson);

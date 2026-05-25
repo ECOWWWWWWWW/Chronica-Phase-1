@@ -29,6 +29,9 @@ Route::middleware(['auth', 'teacher'])->group(function () {
         ->name('lesson.restore');
     Route::patch('/lesson/{lesson}/submit', [LessonController::class, 'submitLesson'])
         ->name('lesson.submit');
+
+    Route::patch('/lesson/{lesson}/cancel-resubmission', [LessonController::class, 'cancelResubmission'])
+        ->name('lesson.cancel-resubmission');
     Route::patch('/lesson/{lesson}/move-to-draft', [LessonController::class, 'moveToDraft'])
         ->name('lesson.move-to-draft');
     Route::post('/lesson/save', [LessonController::class, 'store'])->name('lesson.store');

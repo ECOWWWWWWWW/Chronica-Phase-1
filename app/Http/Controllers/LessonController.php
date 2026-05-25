@@ -93,24 +93,43 @@ class LessonController extends Controller
             'callbackUrl' => $callbackUrl,
         ]);
 
+
+
+        $canEditDocument = in_array($lesson->status, ['draft', 'returned']);
+
         $config = [
             'document' => [
-                'fileType' => $lesson->file_type ?? 'docx',
+                'fileType' => 'docx',
                 'key' => $lesson->document_key,
                 'title' => $lesson->file_name ?? $lesson->title . '.docx',
                 'url' => $fileUrl,
-            ],
-            'documentType' => 'word',
-            'editorConfig' => [
-                'mode' => 'edit',
-                'callbackUrl' => $callbackUrl,
-                'user' => [
-                    'id' => (string) Auth::id(),
-                    'name' => Auth::user()->name ?? 'Teacher',
+
+                'permissions' => [
+                    'edit' => $canEditDocument,
+                    'download' => true,
+                    'print' => true,
+                    'comment' => true,
+                    'review' => true,
+                    'copy' => true,
+                    'fillForms' => $canEditDocument,
+                    'modifyContentControl' => $canEditDocument,
                 ],
             ],
-            'height' => '100%',
-            'width' => '100%',
+
+            'editorConfig' => [
+                'mode' => $canEditDocument ? 'edit' : 'view',
+
+                'callbackUrl' => $callbackUrl,
+
+                'user' => [
+                    'id' => (string) auth()->id(),
+                    'name' => auth()->user()->name ?? 'Teacher',
+                ],
+
+                'customization' => [
+                    'forcesave' => true,
+                ],
+            ],
         ];
 
         return view('teacher.create-lesson', [
@@ -169,6 +188,7 @@ class LessonController extends Controller
                 unlink($filePath);
             }
         }
+        $mode = $lesson->status === 'draft' ? 'edit' : 'view';
 
         $lesson->delete();
 
@@ -502,14 +522,28 @@ class LessonController extends Controller
             $type = 'lesson_returned';
         }
 
-        $lesson->update([
-            'status' => $status,
-            'remarks' => $validated['comment'] ?? null,
-            'approved_by' => Auth::id(),
-            'e_signature' => $validated['signature'],
-            'approved_at' => $approvedAt,
-            'has_revision_changes' => false,
-        ]);
+        if ($validated['action_type'] === 'approve') {
+            $lesson->update([
+                'status' => 'approved',
+                'approved_at' => now(),
+                'approved_by' => Auth::id(),
+                'e_signature' => $validated['signature'],
+                'remarks' => $validated['comment'] ?? null,
+                'has_revision_changes' => false,
+                'is_revision_resubmitted' => false,
+            ]);
+        } else {
+            $lesson->update([
+                'status' => 'returned',
+                'remarks' => $validated['comment'] ?? null,
+                'approved_at' => null,
+                'approved_by' => null,
+                'e_signature' => null,
+                'has_revision_changes' => false,
+                'is_revision_resubmitted' => false,
+                'document_key' => 'lesson-' . uniqid() . '-' . time(),
+            ]);
+        }
 
         AppNotification::create([
             'user_id' => $lesson->teacher_id,

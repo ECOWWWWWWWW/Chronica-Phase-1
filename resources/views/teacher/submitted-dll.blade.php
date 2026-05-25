@@ -161,7 +161,7 @@
                                             <span>Edit</span>
                                         </a>
 
-                                        @if ($lesson->has_revision_changes)
+                                        @if ((int) $lesson->has_revision_changes === 1)
                                             <form method="POST" action="{{ route('lesson.submit', $lesson) }}"
                                                 onsubmit="return confirm('Resubmit this revised lesson for review?')">
                                                 @csrf
@@ -230,6 +230,4 @@
         </div>
 
     </div>
-
-
 @endsection

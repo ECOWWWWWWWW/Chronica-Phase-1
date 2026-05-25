@@ -6,9 +6,6 @@
         $statusDistribution = collect($statusDistribution ?? []);
         $departmentPerformance = collect($departmentPerformance ?? []);
         $quarterData = collect($quarterData ?? []);
-
-        $dateRange = request('date_range', $dateRange ?? 'this-year');
-        $reportType = request('report_type', $reportType ?? 'overview');
     @endphp
 
     <div class="flex min-h-screen" style="background-color: #F3F4F6;">
@@ -32,64 +29,6 @@
                     </div>
                 </div>
 
-                {{-- Filters --}}
-                <div class="bg-white rounded-lg p-4 shadow-md mb-8">
-                    <form method="GET" action="{{ url()->current() }}">
-                        <div class="flex items-center justify-between">
-
-                            <div class="flex items-center space-x-4">
-
-                                {{-- Filter Icon --}}
-                                <svg class="w-5 h-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                    stroke-width="2">
-                                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-                                </svg>
-
-                                <select name="report_type" onchange="this.form.submit()"
-                                    class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                    <option value="overview" {{ $reportType === 'overview' ? 'selected' : '' }}>Overview
-                                        Report</option>
-                                    <option value="teacher" {{ $reportType === 'teacher' ? 'selected' : '' }}>Teacher
-                                        Performance</option>
-                                    <option value="department" {{ $reportType === 'department' ? 'selected' : '' }}>
-                                        Department Analysis</option>
-                                    <option value="subject" {{ $reportType === 'subject' ? 'selected' : '' }}>Subject
-                                        Distribution</option>
-                                </select>
-
-                                <select name="date_range" onchange="this.form.submit()"
-                                    class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                    <option value="this-week" {{ $dateRange === 'this-week' ? 'selected' : '' }}>This Week
-                                    </option>
-                                    <option value="this-month" {{ $dateRange === 'this-month' ? 'selected' : '' }}>This
-                                        Month</option>
-                                    <option value="this-quarter" {{ $dateRange === 'this-quarter' ? 'selected' : '' }}>This
-                                        Quarter</option>
-                                    <option value="this-year" {{ $dateRange === 'this-year' ? 'selected' : '' }}>This School
-                                        Year</option>
-                                    <option value="custom" {{ $dateRange === 'custom' ? 'selected' : '' }}>Custom Range
-                                    </option>
-                                </select>
-
-                            </div>
-
-                            <div class="flex items-center space-x-2 text-sm text-gray-600">
-
-                                {{-- Calendar Icon --}}
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                    stroke-width="2">
-                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                                    <line x1="3" y1="10" x2="21" y2="10"></line>
-                                </svg>
-
-                                <span>School Year {{ $schoolYearLabel ?? 'N/A' }}</span>
-                            </div>
-
-                        </div>
-                    </form>
-                </div>
 
                 {{-- Summary Cards --}}
                 <div class="grid grid-cols-4 gap-6 mb-8">
@@ -112,7 +51,7 @@
                                 <polyline points="17 6 23 6 23 12"></polyline>
                             </svg>
 
-                            <span>Based on selected range</span>
+                            <span>Current school year</span>
                         </div>
                     </div>
 
@@ -202,8 +141,8 @@
                             @foreach ($statusDistribution as $item)
                                 <div class="flex items-center justify-between text-sm">
                                     <div class="flex items-center space-x-2">
-                                        <div class="w-3 h-3 rounded-full"
-                                            style="background-color: {{ $item['color'] }};"></div>
+                                        <div class="w-3 h-3 rounded-full" style="background-color: {{ $item['color'] }};">
+                                        </div>
 
                                         <span class="text-gray-700">
                                             {{ $item['name'] }}

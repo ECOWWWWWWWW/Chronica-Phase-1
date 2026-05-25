@@ -22,7 +22,7 @@
 
         <div class="flex-1 flex flex-col overflow-hidden">
 
-            <main class="flex-1 overflow-y-auto p-8">
+            <main class="flex-1  p-8">
 
                 {{-- Header --}}
                 <div class="mb-8">

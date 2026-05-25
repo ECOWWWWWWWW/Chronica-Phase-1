@@ -1321,44 +1321,17 @@ class LessonController extends Controller
     {
         abort_unless(Auth::user()->role === 'school_head', 403);
 
-        $dateRange = request('date_range', 'this-year');
-        $reportType = request('report_type', 'overview');
-
-        /*
-    |--------------------------------------------------------------------------
-    | Date Range Filter
-    |--------------------------------------------------------------------------
-    */
 
         $now = now();
+        $currentYear = $now->year;
 
-        if ($dateRange === 'this-week') {
-            $startDate = $now->copy()->startOfWeek();
-            $endDate = $now->copy()->endOfWeek();
-        } elseif ($dateRange === 'this-month') {
-            $startDate = $now->copy()->startOfMonth();
-            $endDate = $now->copy()->endOfMonth();
-        } elseif ($dateRange === 'this-quarter') {
-            $startDate = $now->copy()->firstOfQuarter();
-            $endDate = $now->copy()->lastOfQuarter();
+        if ($now->month >= 6) {
+            $startDate = $now->copy()->setDate($currentYear, 6, 1)->startOfDay();
+            $endDate = $now->copy()->setDate($currentYear + 1, 5, 31)->endOfDay();
         } else {
-            // School year example: June to May
-            $currentYear = $now->year;
-
-            if ($now->month >= 6) {
-                $startDate = now()->setDate($currentYear, 6, 1)->startOfDay();
-                $endDate = now()->setDate($currentYear + 1, 5, 31)->endOfDay();
-            } else {
-                $startDate = now()->setDate($currentYear - 1, 6, 1)->startOfDay();
-                $endDate = now()->setDate($currentYear, 5, 31)->endOfDay();
-            }
+            $startDate = $now->copy()->setDate($currentYear - 1, 6, 1)->startOfDay();
+            $endDate = $now->copy()->setDate($currentYear, 5, 31)->endOfDay();
         }
-
-        /*
-    |--------------------------------------------------------------------------
-    | Summary Cards
-    |--------------------------------------------------------------------------
-    */
 
         $totalSubmissions = Lesson::whereNotNull('submitted_at')
             ->whereBetween('submitted_at', [$startDate, $endDate])
@@ -1401,15 +1374,6 @@ class LessonController extends Controller
             ? round(($activeTeachers / $totalTeachers) * 100)
             : 0;
 
-        /*
-    |--------------------------------------------------------------------------
-    | Monthly Submission Graph
-    | Rolling 7 months including current month.
-    | If current month is January: Jul, Aug, Sep, Oct, Nov, Dec, Jan.
-    | If February: Aug, Sep, Oct, Nov, Dec, Jan, Feb.
-    |--------------------------------------------------------------------------
-    */
-
         $monthlyData = collect();
 
         for ($i = 6; $i >= 0; $i--) {
@@ -1432,12 +1396,6 @@ class LessonController extends Controller
                     ->count(),
             ]);
         }
-
-        /*
-    |--------------------------------------------------------------------------
-    | Status Distribution
-    |--------------------------------------------------------------------------
-    */
 
         $statusDistribution = collect([
             [
@@ -1465,13 +1423,6 @@ class LessonController extends Controller
                 'color' => '#DC2626',
             ],
         ]);
-
-        /*
-    |--------------------------------------------------------------------------
-    | Department Performance
-    | Since your DB has no department column, this uses subject as department.
-    |--------------------------------------------------------------------------
-    */
 
         $subjects = Lesson::select('subject')
             ->whereNotNull('subject')
@@ -1503,12 +1454,6 @@ class LessonController extends Controller
                 'rate' => $rate,
             ];
         })->values();
-
-        /*
-    |--------------------------------------------------------------------------
-    | Quarterly Summary
-    |--------------------------------------------------------------------------
-    */
 
         $quarterData = collect([
             ['id' => 'q1', 'quarter' => 'Q1', 'months' => [6, 7, 8]],
@@ -1544,9 +1489,7 @@ class LessonController extends Controller
 
         $schoolYearLabel = $startDate->format('Y') . '-' . $endDate->format('Y');
 
-        return view('head.report', compact(
-            'dateRange',
-            'reportType',
+        return view('head.report', compact( 
             'totalSubmissions',
             'approvalRate',
             'averageReviewTime',

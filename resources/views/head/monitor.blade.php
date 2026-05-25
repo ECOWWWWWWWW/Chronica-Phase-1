@@ -196,7 +196,7 @@
                                                 </div>
 
                                                 <span class="text-sm" style="color: #111827;">
-                                                    {{ $getInitials($topPerformer['name'] ?? 'N A') }}
+                                                    {{ $teacher['name'] }}
                                                 </span>
                                             </div>
                                         </td>

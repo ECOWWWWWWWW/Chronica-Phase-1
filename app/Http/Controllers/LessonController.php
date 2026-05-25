@@ -628,96 +628,72 @@ class LessonController extends Controller
 
     public function reviewLesson(Lesson $lesson)
     {
+        abort_unless(Auth::user()->role === 'school_head', 403);
+
         $lesson->load('teacher', 'approver');
+
+        if (! $lesson->file_path) {
+            return back()->with('error', 'This lesson has no document file.');
+        }
+
+        $laravelUrl = rtrim(env('ONLYOFFICE_LARAVEL_URL', config('app.url')), '/');
+
+        $fileUrl = $laravelUrl . '/storage/' . $lesson->file_path;
+
+        $teacherName = $lesson->teacher
+            ? trim(($lesson->teacher->fname ?? '') . ' ' . ($lesson->teacher->lname ?? ''))
+            : 'Unknown Teacher';
 
         $lessonData = [
             'id' => $lesson->id,
-            'teacher' => $lesson->teacher
-                ? trim(($lesson->teacher->fname ?? '') . ' ' . ($lesson->teacher->lname ?? ''))
-                : 'Unknown Teacher',
-
+            'teacher' => $teacherName,
             'learningArea' => $lesson->subject ?? 'N/A',
             'gradeLevel' => $lesson->grade_level ?? 'N/A',
             'week' => $lesson->term ?? 'N/A',
             'sectionTime' => $lesson->section ?? 'N/A',
             'submittedDate' => $lesson->submitted_at
-                ? $lesson->submitted_at->format('Y-m-d')
+                ? $lesson->submitted_at->timezone('Asia/Manila')->format('Y-m-d h:i A')
                 : 'Not submitted',
             'status' => $lesson->status,
-
-            'learningCompetency' => $lesson->title ?? 'Untitled Lesson Plan',
-
-            'objectives' => [
-                'cognitive' => [
-                    'No cognitive objective provided',
-                    'No cognitive objective provided',
-                    'No cognitive objective provided',
-                    'No cognitive objective provided',
-                ],
-                'psychomotor' => [
-                    'No psychomotor objective provided',
-                    'No psychomotor objective provided',
-                    'No psychomotor objective provided',
-                    'No psychomotor objective provided',
-                ],
-                'affective' => [
-                    'No affective objective provided',
-                    'No affective objective provided',
-                    'No affective objective provided',
-                    'No affective objective provided',
-                ],
-            ],
-
-            'learningResources' => 'No learning resources provided.',
-            'emergencyResources' => null,
-
-            'selfCheck' => [
-                'alignedObjectives' => false,
-                'learningDesign' => false,
-                'assessmentStrategies' => false,
-                'integrationStrategies' => false,
-                'supportOpportunities' => false,
-            ],
-
-            'sessions' => [
-                'preLesson' => [
-                    'No pre-lesson activity provided',
-                    'No pre-lesson activity provided',
-                    'No pre-lesson activity provided',
-                    'No pre-lesson activity provided',
-                ],
-                'learningExperience' => [
-                    'No learning experience provided',
-                    'No learning experience provided',
-                    'No learning experience provided',
-                    'No learning experience provided',
-                ],
-            ],
-
-            'learnerEngagement' => 'No learner engagement provided.',
-            'integrationDescription' => 'No integration description provided.',
-            'formativeAssessment' => 'No formative assessment provided.',
-            'extendedLearning' => 'No extended learning provided.',
-            'teachingReflections' => [
-                'No reflection provided.',
-                'No reflection provided.',
-                'No reflection provided.',
-                'No reflection provided.',
-            ],
-
-            'aiDeclaration' => 'No AI declaration provided.',
-            'aiAssisted' => false,
-
-            'preparedBy' => $lesson->teacher
-                ? trim(($lesson->teacher->fname ?? '') . ' ' . ($lesson->teacher->lname ?? ''))
-                : 'Unknown Teacher',
-
+            'preparedBy' => $teacherName,
             'checkedBy' => $lesson->approver
                 ? trim(($lesson->approver->fname ?? '') . ' ' . ($lesson->approver->lname ?? ''))
                 : '',
         ];
 
-        return view('head.modal.review-lesson', compact('lessonData', 'lesson'));
+        $config = [
+            'document' => [
+                'fileType' => $lesson->file_type ?? 'docx',
+                'key' => $lesson->document_key . '-review',
+                'title' => $lesson->file_name ?? $lesson->title . '.docx',
+                'url' => $fileUrl,
+
+                'permissions' => [
+                    'edit' => false,
+                    'download' => true,
+                    'print' => true,
+                    'comment' => false,
+                    'review' => false,
+                    'copy' => true,
+                ],
+            ],
+
+            'documentType' => 'word',
+
+            'editorConfig' => [
+                'mode' => 'view',
+
+                'user' => [
+                    'id' => (string) Auth::id(),
+                    'name' => Auth::user()->fname . ' ' . Auth::user()->lname,
+                ],
+            ],
+
+            'height' => '100%',
+            'width' => '100%',
+        ];
+
+        return view('head.modal.review-lesson', compact('lessonData', 'lesson', 'config'));
     }
 
     public function reviewAction(Request $request, Lesson $lesson)
@@ -726,8 +702,8 @@ class LessonController extends Controller
 
         $validated = $request->validate([
             'action_type' => ['required', 'in:approve,return'],
-            'signature' => ['required_if:action_type,approve', 'nullable', 'string', 'max:255'],
-            'comment' => ['nullable', 'string', 'max:1000'],
+            'signature' => ['required', 'string', 'max:255'],
+            'comment' => ['required', 'string', 'max:1000'],
         ]);
 
         if ($validated['action_type'] === 'approve') {

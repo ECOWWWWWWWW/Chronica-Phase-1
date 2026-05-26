@@ -231,7 +231,7 @@
                     @foreach ($teachers as $teacher)
                         @php
                             $rate = $teacher['approvalRate'];
-                            $barColor = $rate >= 95 ? '#10B981' : ($rate >= 90 ? '#F59E0B' : '#DC2626');
+                            $barColor = $rate >= 85 ? '#10B981' : ($rate >= 50 ? '#F59E0B' : '#DC2626');
                         @endphp
 
                         <div class="bg-white rounded-lg p-6 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer"

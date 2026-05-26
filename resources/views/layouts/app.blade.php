@@ -17,7 +17,7 @@
 <body class="bg-gray-100 overflow-hidden">
 
     <!-- PAGE CONTENT -->
-    <div class="flex min-h-screen overflow-hidden">
+    <div class="flex h-screen overflow-hidden">
 
         <!-- Sidebar -->
         @if (auth()->user()->role === 'admin')
@@ -103,10 +103,6 @@ p-6
         updateNotificationCount();
         setInterval(updateNotificationCount, 5000);
     </script>
-
-</body>
-
-
 
 </body>
 

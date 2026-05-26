@@ -6,6 +6,7 @@
         $statusDistribution = collect($statusDistribution ?? []);
         $departmentPerformance = collect($departmentPerformance ?? []);
         $termData = collect($termData ?? []);
+        $teachingLevelSummary = collect($teachingLevelSummary ?? []);
     @endphp
 
     <div class="flex min-h-screen" style="background-color: #F3F4F6;">
@@ -111,6 +112,47 @@
                         </div>
                     </div>
 
+                </div>
+
+                {{-- Teaching Level Summary --}}
+                <div class="grid grid-cols-2 gap-6 mb-8">
+                    @foreach ($teachingLevelSummary as $level)
+                        <div class="bg-white rounded-lg p-6 shadow-md">
+                            <h3 class="text-lg mb-4" style="color: #111827;">
+                                {{ $level['label'] }}
+                            </h3>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <div class="text-sm text-gray-600">Teachers</div>
+                                    <div class="text-2xl text-gray-900">
+                                        {{ $level['teachers'] }}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="text-sm text-gray-600">Submissions</div>
+                                    <div class="text-2xl text-gray-900">
+                                        {{ $level['submitted'] }}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="text-sm text-gray-600">Approved</div>
+                                    <div class="text-2xl text-green-600">
+                                        {{ $level['approved'] }}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="text-sm text-gray-600">Approval Rate</div>
+                                    <div class="text-2xl text-blue-600">
+                                        {{ $level['approvalRate'] }}%
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
 
                 {{-- Charts Section --}}

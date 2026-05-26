@@ -18,6 +18,8 @@ return new class extends Migration
             $table->string('gender');
             $table->string('email')->unique();
             $table->string('role')->default('teacher');
+            $table->enum('teaching_level', ['junior_high', 'senior_high'])
+            ->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();

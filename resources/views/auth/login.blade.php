@@ -90,15 +90,6 @@
                     Login
                 </button>
 
-                <!-- Forgot Password -->
-                <div class="text-center">
-                    <a href="{{ route('register') }}" class="text-sm text-blue-600 hover:underline">
-                        Register
-                    </a>
-                </div>
-
-
-
             </form>
         </div>
 

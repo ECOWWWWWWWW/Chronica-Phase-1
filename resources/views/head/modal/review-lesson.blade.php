@@ -2,50 +2,6 @@
 
 @section('content')
     @php
-        /*
-        Expected dynamic data from controller:
-
-        return view('school-head.review', [
-            'lessonData' => [
-                'id' => 1,
-                'teacher' => 'Maria Santos',
-                'learningArea' => 'Science',
-                'gradeLevel' => 'Grade 9',
-                'week' => '1',
-                'sectionTime' => 'Gr. 9 Dalton 7:30-8:30 AM',
-                'submittedDate' => '2026-04-15',
-                'status' => 'pending',
-                'learningCompetency' => '...',
-                'objectives' => [
-                    'cognitive' => [],
-                    'psychomotor' => [],
-                    'affective' => [],
-                ],
-                'learningResources' => '...',
-                'emergencyResources' => '...',
-                'selfCheck' => [
-                    'alignedObjectives' => true,
-                    'learningDesign' => true,
-                    'assessmentStrategies' => true,
-                    'integrationStrategies' => false,
-                    'supportOpportunities' => true,
-                ],
-                'sessions' => [
-                    'preLesson' => [],
-                    'learningExperience' => [],
-                ],
-                'learnerEngagement' => '...',
-                'integrationDescription' => '...',
-                'formativeAssessment' => '...',
-                'extendedLearning' => '...',
-                'teachingReflections' => [],
-                'aiDeclaration' => '...',
-                'aiAssisted' => true,
-                'preparedBy' => 'Maria Santos',
-                'checkedBy' => '',
-            ]
-        ]);
-    */
 
         $lessonData = $lessonData ?? [
             'id' => 1,
@@ -142,7 +98,7 @@
 
         <div class="flex-1 flex flex-col overflow-hidden">
 
-            <main class="flex-1 overflow-y-auto p-8">
+            <main class="flex-1 p-8">
 
                 {{-- Back Button --}}
                 <a href="{{ url('/school-head/dashboard') }}"
@@ -212,6 +168,13 @@
                                         <div class="text-sm text-gray-600">Name of Teacher</div>
                                         <div class="text-base font-medium" style="color: #111827;">
                                             {{ $lessonData['teacher'] ?? '' }}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div class="text-sm text-gray-600">Teaching Level</div>
+                                        <div class="text-base font-medium" style="color: #111827;">
+                                            {{ $lessonData['teachingLevel'] ?? 'Not assigned' }}
                                         </div>
                                     </div>
 

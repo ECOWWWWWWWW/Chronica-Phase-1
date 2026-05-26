@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
@@ -14,7 +16,8 @@ class AdminController extends Controller
         $users = User::paginate(10);
         return view('admin.index', compact('users'));
     }
-    public function head(){
+    public function head()
+    {
         return view('head.index');
     }
 
@@ -43,6 +46,39 @@ class AdminController extends Controller
     {
         $user = User::findorFail($id);
         return view('admin.admin_profile', compact('user'));
+    }
+
+    public function storeUser(Request $request)
+    {
+        $validated = $request->validate([
+            'fname' => ['required', 'string', 'max:255'],
+            'lname' => ['required', 'string', 'max:255'],
+            'gender' => ['required', 'string', 'max:50'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'role' => ['required', 'in:admin,teacher,school_head'],
+            'teaching_level' => [
+                Rule::requiredIf($request->role === 'teacher'),
+                'nullable',
+                'in:junior_high,senior_high',
+            ],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        User::create([
+            'fname' => $validated['fname'],
+            'lname' => $validated['lname'],
+            'gender' => $validated['gender'],
+            'email' => $validated['email'],
+            'role' => $validated['role'],
+            'teaching_level' => $validated['role'] === 'teacher'
+                ? $validated['teaching_level']
+                : null,
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        return redirect()
+            ->route('admin.users')
+            ->with('success', 'User created successfully.');
     }
 
     public function updateProfile(Request $request, $id)

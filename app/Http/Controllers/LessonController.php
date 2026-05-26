@@ -82,12 +82,6 @@ class LessonController extends Controller
         $lastWeekStart = now()->subWeek()->startOfWeek();
         $lastWeekEnd = now()->subWeek()->endOfWeek();
 
-        /*
-    |--------------------------------------------------------------------------
-    | Key Metrics
-    |--------------------------------------------------------------------------
-    */
-
         $totalSubmissions = Lesson::whereNotNull('submitted_at')->count();
 
         $lastWeekSubmissions = Lesson::whereNotNull('submitted_at')
@@ -157,12 +151,6 @@ class LessonController extends Controller
             })
             ->count();
 
-        /*
-    |--------------------------------------------------------------------------
-    | Weekly Submissions Chart
-    |--------------------------------------------------------------------------
-    */
-
         $weeklySubmissions = collect([
             ['id' => 'mon', 'day' => 'Mon', 'date' => now()->startOfWeek()->copy()],
             ['id' => 'tue', 'day' => 'Tue', 'date' => now()->startOfWeek()->copy()->addDay()],
@@ -189,12 +177,6 @@ class LessonController extends Controller
                     ->count(),
             ];
         });
-
-        /*
-    |--------------------------------------------------------------------------
-    | Teacher Activity Table
-    |--------------------------------------------------------------------------
-    */
 
         $teacherActivity = User::where('role', 'teacher')
             ->withCount([
@@ -228,6 +210,11 @@ class LessonController extends Controller
                 return [
                     'id' => $teacher->id,
                     'name' => $name,
+                    'teachingLevel' => match ($teacher->teaching_level) {
+                        'junior_high' => 'Junior High School',
+                        'senior_high' => 'Senior High School',
+                        default => 'Not assigned',
+                    },
                     'submitted' => $teacher->submitted,
                     'approved' => $teacher->approved,
                     'pending' => $teacher->pending,
@@ -611,6 +598,13 @@ class LessonController extends Controller
                 'teacher' => $lesson->teacher
                     ? trim(($lesson->teacher->fname ?? '') . ' ' . ($lesson->teacher->lname ?? ''))
                     : 'Unknown Teacher',
+                'teachingLevel' => $lesson->teacher
+                    ? match ($lesson->teacher->teaching_level) {
+                        'junior_high' => 'Junior High School',
+                        'senior_high' => 'Senior High School',
+                        default => 'Not assigned',
+                    }
+                    : 'Not assigned',
                 'subject' => $lesson->subject ?? 'N/A',
                 'grade' => $lesson->grade_level ?? 'N/A',
                 'section' => $lesson->section ?? 'N/A',
@@ -648,6 +642,13 @@ class LessonController extends Controller
         $lessonData = [
             'id' => $lesson->id,
             'teacher' => $teacherName,
+            'teachingLevel' => $lesson->teacher
+                ? match ($lesson->teacher->teaching_level) {
+                    'junior_high' => 'Junior High School',
+                    'senior_high' => 'Senior High School',
+                    default => 'Not assigned',
+                }
+                : 'Not assigned',
             'learningArea' => $lesson->subject ?? 'N/A',
             'gradeLevel' => $lesson->grade_level ?? 'N/A',
             'week' => $lesson->term ?? 'N/A',
@@ -1484,9 +1485,57 @@ class LessonController extends Controller
 
         $schoolYearLabel = $startDate->format('Y') . '-' . $endDate->format('Y');
 
+        $teachingLevelSummary = collect([
+            [
+                'key' => 'junior_high',
+                'label' => 'Junior High School',
+            ],
+            [
+                'key' => 'senior_high',
+                'label' => 'Senior High School',
+            ],
+        ])->map(function ($level) use ($startDate, $endDate) {
+            $teacherIds = User::where('role', 'teacher')
+                ->where('teaching_level', $level['key'])
+                ->pluck('id');
+
+            $totalTeachersByLevel = $teacherIds->count();
+
+            $submitted = Lesson::whereIn('teacher_id', $teacherIds)
+                ->whereNotNull('submitted_at')
+                ->whereBetween('submitted_at', [$startDate, $endDate])
+                ->count();
+
+            $approved = Lesson::whereIn('teacher_id', $teacherIds)
+                ->where('status', 'approved')
+                ->whereBetween('updated_at', [$startDate, $endDate])
+                ->count();
+
+            $returned = Lesson::whereIn('teacher_id', $teacherIds)
+                ->where('status', 'returned')
+                ->whereBetween('updated_at', [$startDate, $endDate])
+                ->count();
+
+            $reviewed = $approved + $returned;
+
+            $approvalRateByLevel = $reviewed > 0
+                ? round(($approved / $reviewed) * 100)
+                : 0;
+
+            return [
+                'label' => $level['label'],
+                'teachers' => $totalTeachersByLevel,
+                'submitted' => $submitted,
+                'approved' => $approved,
+                'returned' => $returned,
+                'approvalRate' => $approvalRateByLevel,
+            ];
+        });
+
         return view('head.report', compact(
             'totalSubmissions',
             'approvalRate',
+            'teachingLevelSummary',
             'averageReviewTime',
             'activeTeachers',
             'totalTeachers',

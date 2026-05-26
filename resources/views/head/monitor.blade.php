@@ -171,6 +171,7 @@
                             <thead class="bg-gray-50">
                                 <tr>
                                     <th class="text-left py-4 px-6 text-sm text-gray-600">Teacher</th>
+                                    <th class="text-center py-4 px-6 text-sm text-gray-600">Teaching Level</th>
                                     <th class="text-center py-4 px-6 text-sm text-gray-600">Total Submitted</th>
                                     <th class="text-center py-4 px-6 text-sm text-gray-600">Approved</th>
                                     <th class="text-center py-4 px-6 text-sm text-gray-600">Pending</th>
@@ -199,6 +200,12 @@
                                                     {{ $teacher['name'] }}
                                                 </span>
                                             </div>
+                                        </td>
+
+                                        <td class="py-4 px-6 text-center">
+                                            <span class="px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-700">
+                                                {{ $teacher['teachingLevel'] }}
+                                            </span>
                                         </td>
 
                                         <td class="py-4 px-6 text-center">
@@ -258,7 +265,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="py-10 px-6 text-center text-gray-500">
+                                        <td colspan="7" class="py-10 px-6 text-center text-gray-500">
                                             No teacher activity found.
                                         </td>
                                     </tr>

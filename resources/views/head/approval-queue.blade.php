@@ -277,6 +277,9 @@
                                                 </svg>
 
                                                 <span>{{ $lesson['teacher'] }}</span>
+                                                <span class="px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-700">
+                                                    {{ $lesson['teachingLevel'] }}
+                                                </span>
                                             </div>
 
                                             <span>•</span>

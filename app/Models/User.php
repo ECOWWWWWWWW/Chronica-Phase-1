@@ -16,6 +16,8 @@ class User extends Authenticatable
         'gender',
         'email',
         'password',
+        'role',
+        'teaching_level',
     ];
 
     public function lessons()

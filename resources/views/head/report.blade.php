@@ -5,7 +5,7 @@
         $monthlyData = collect($monthlyData ?? []);
         $statusDistribution = collect($statusDistribution ?? []);
         $departmentPerformance = collect($departmentPerformance ?? []);
-        $quarterData = collect($quarterData ?? []);
+        $termData = collect($termData ?? []);
     @endphp
 
     <div class="flex min-h-screen" style="background-color: #F3F4F6;">
@@ -239,24 +239,24 @@
                     </div>
                 </div>
 
-                {{-- Quarterly Summary --}}
+                {{-- Term Summary --}}
                 <div class="bg-white rounded-lg p-6 shadow-md">
                     <h3 class="text-lg mb-6" style="color: #111827;">
-                        Quarterly Summary
+                        Term Summary
                     </h3>
 
                     <div class="grid grid-cols-3 gap-6">
-                        @forelse($quarterData as $index => $quarter)
+                        @forelse($termData as $term)
                             @php
                                 $completionRate =
-                                    $quarter['total'] > 0 ? round(($quarter['approved'] / $quarter['total']) * 100) : 0;
+                                    $term['total'] > 0 ? round(($term['approved'] / $term['total']) * 100) : 0;
                             @endphp
 
                             <div class="p-6 rounded-lg border border-gray-200">
 
                                 <div class="flex items-center justify-between mb-4">
                                     <h4 class="text-base" style="color: #111827;">
-                                        {{ $quarter['quarter'] }}
+                                        {{ $term['term'] }}
                                     </h4>
                                 </div>
 
@@ -268,7 +268,7 @@
                                         </span>
 
                                         <span class="text-sm" style="color: #111827;">
-                                            {{ $quarter['total'] }}
+                                            {{ $term['total'] }}
                                         </span>
                                     </div>
 
@@ -278,7 +278,7 @@
                                         </span>
 
                                         <span class="text-sm text-green-600">
-                                            {{ $quarter['approved'] }}
+                                            {{ $term['approved'] }}
                                         </span>
                                     </div>
 
@@ -288,7 +288,7 @@
                                         </span>
 
                                         <span class="text-sm" style="color: #111827;">
-                                            {{ $quarter['avgTime'] }}
+                                            {{ $term['avgTime'] }}
                                         </span>
                                     </div>
 
@@ -309,7 +309,7 @@
                             </div>
                         @empty
                             <div class="col-span-3 py-10 text-center text-gray-500">
-                                No quarterly data found.
+                                No term data found.
                             </div>
                         @endforelse
                     </div>

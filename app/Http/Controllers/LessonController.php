@@ -1455,15 +1455,10 @@ class LessonController extends Controller
             ];
         })->values();
 
-        $quarterData = collect([
-            ['id' => 'q1', 'quarter' => 'Q1', 'months' => [6, 7, 8]],
-            ['id' => 'q2', 'quarter' => 'Q2', 'months' => [9, 10, 11]],
-            ['id' => 'q3', 'quarter' => 'Q3', 'months' => [12, 1, 2]],
-            ['id' => 'q4', 'quarter' => 'Q4', 'months' => [3, 4, 5]],
-        ])->map(function ($quarter) use ($startDate, $endDate) {
+        $termData = collect(['Term 1', 'Term 2', 'Term 3'])->map(function ($term) use ($startDate, $endDate) {
             $lessons = Lesson::whereNotNull('submitted_at')
                 ->whereBetween('submitted_at', [$startDate, $endDate])
-                ->whereIn(DB::raw('MONTH(submitted_at)'), $quarter['months'])
+                ->where('term', $term)
                 ->get();
 
             $approved = $lessons->where('status', 'approved')->count();
@@ -1479,8 +1474,8 @@ class LessonController extends Controller
                 : 0;
 
             return [
-                'id' => $quarter['id'],
-                'quarter' => $quarter['quarter'],
+                'id' => Str::slug($term),
+                'term' => $term,
                 'total' => $lessons->count(),
                 'approved' => $approved,
                 'avgTime' => $avgHours . 'h',
@@ -1489,7 +1484,7 @@ class LessonController extends Controller
 
         $schoolYearLabel = $startDate->format('Y') . '-' . $endDate->format('Y');
 
-        return view('head.report', compact( 
+        return view('head.report', compact(
             'totalSubmissions',
             'approvalRate',
             'averageReviewTime',
@@ -1499,7 +1494,7 @@ class LessonController extends Controller
             'monthlyData',
             'statusDistribution',
             'departmentPerformance',
-            'quarterData',
+            'termData',
             'schoolYearLabel'
         ));
     }

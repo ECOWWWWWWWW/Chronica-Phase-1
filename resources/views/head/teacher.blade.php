@@ -16,12 +16,6 @@
         }
     @endphp
 
-    <div class="flex h-screen overflow-hidden" style="background-color: #F3F4F6;">
-
-        <div class="flex-1 flex flex-col overflow-hidden">
-
-            <main class="flex-1 p-8">
-
                 {{-- Header --}}
                 <div class="mb-8">
                     <div class="flex items-center justify-between">
@@ -407,10 +401,6 @@
                         </p>
                     </div>
                 @endif
-
-            </main>
-
-        </div>
 
         {{-- Teacher Detail Modal --}}
         <div id="teacherDetailModal"

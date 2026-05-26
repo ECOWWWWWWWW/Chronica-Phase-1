@@ -3,7 +3,9 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\LessonController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\SchoolHeadTeacherController;
 use Illuminate\Support\Facades\Route;
+
 
 Route::get('/', function () {
     return view('auth.login');
@@ -131,6 +133,12 @@ Route::middleware(['auth', 'school_head'])->group(function () {
 
     Route::get('/school-head/notifications', [LessonController::class, 'notifications'])
         ->name('school-head.notifications.index');
+
+    Route::get('/school-head/teachers', [SchoolHeadTeacherController::class, 'index'])
+        ->name('school-head.teachers');
+
+    Route::post('/school-head/teachers', [SchoolHeadTeacherController::class, 'store'])
+        ->name('school-head.teachers.store');
 });
 
 Route::middleware(['auth'])->group(function () {

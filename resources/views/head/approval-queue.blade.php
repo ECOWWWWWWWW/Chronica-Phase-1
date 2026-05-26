@@ -3,7 +3,7 @@
 @section('content')
 
     @php
-    
+
         $pendingLessons = $pendingLessons ?? [];
 
         $filterSubject = request('subject', 'all');
@@ -260,7 +260,7 @@
 
                                                 <span>{{ $lesson['teacher'] }}</span>
                                                 <span class="px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-700">
-                                                    {{ $lesson['teachingLevel'] }}
+                                                    {{ $lesson['teachingLevel'] ?? 'N/A' }}
                                                 </span>
                                             </div>
 
@@ -305,15 +305,13 @@
                                                     <polyline points="12 6 12 12 16 14"></polyline>
                                                 </svg>
 
+                                                @php
+                                                    $waitingMinutes = (int) ($lesson['waitingMinutes'] ?? 0);
+                                                @endphp
+
                                                 <span
-                                                    class="{{ $lesson['daysWaiting'] >= 2 ? 'text-red-600 font-medium' : '' }}">
-                                                    Waiting:
-                                                    @if ($lesson['daysWaiting'] == 0)
-                                                        Today
-                                                    @else
-                                                        {{ $lesson['daysWaiting'] }}
-                                                        day{{ $lesson['daysWaiting'] > 1 ? 's' : '' }}
-                                                    @endif
+                                                    class="{{ $waitingMinutes >= 1440 ? 'text-red-600 font-medium' : '' }}">
+                                                    Waiting: {{ $lesson['waitingTime'] ?? 'N/A' }}
                                                 </span>
                                             </div>
 

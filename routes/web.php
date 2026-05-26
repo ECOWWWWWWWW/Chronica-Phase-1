@@ -3,7 +3,7 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\LessonController;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\SchoolHeadTeacherController;
+use App\Http\Controllers\SchoolHeadController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -99,15 +99,13 @@ Route::middleware(['auth', 'admin'])->group(function () {
 //School Head
 Route::middleware(['auth', 'school_head'])->group(function () {
 
-    Route::get('/school-head/dashboard', [AdminController::class, 'head'])->name('head.dashboard');
+    Route::get('/school-head/dashboard', [SchoolHeadController::class, 'dashboard'])->name('head.dashboard');
 
     Route::get('/school-head/reports', [LessonController::class, 'reports'])
         ->name('school-head.reports');
 
     Route::get('/school-head/teacher-monitoring', [LessonController::class, 'teacherMonitoring'])
         ->name('school-head.monitoring');
-
-    Route::get('/school-head/dashboard', [AdminController::class, 'head'])->name('head.dashboard');
 
     Route::get('/school-head/settings', [ProfileController::class, 'headSettings'])->name('head.settings');
 
@@ -134,10 +132,10 @@ Route::middleware(['auth', 'school_head'])->group(function () {
     Route::get('/school-head/notifications', [LessonController::class, 'notifications'])
         ->name('school-head.notifications.index');
 
-    Route::get('/school-head/teachers', [SchoolHeadTeacherController::class, 'index'])
+    Route::get('/school-head/teachers', [SchoolHeadController::class, 'teachers'])
         ->name('school-head.teachers');
 
-    Route::post('/school-head/teachers', [SchoolHeadTeacherController::class, 'store'])
+    Route::post('/school-head/teachers', [SchoolHeadController::class, 'store'])
         ->name('school-head.teachers.store');
 });
 

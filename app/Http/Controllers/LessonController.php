@@ -589,22 +589,11 @@ class LessonController extends Controller
         $pendingLessons = $lessons->map(function ($lesson) {
             $submittedAt = $lesson->submitted_at ?? $lesson->created_at;
 
-            $daysWaiting = $submittedAt
-                ? $submittedAt->diffInDays(now())
-                : 0;
-
             return [
                 'id' => $lesson->id,
                 'teacher' => $lesson->teacher
                     ? trim(($lesson->teacher->fname ?? '') . ' ' . ($lesson->teacher->lname ?? ''))
                     : 'Unknown Teacher',
-                'teachingLevel' => $lesson->teacher
-                    ? match ($lesson->teacher->teaching_level) {
-                        'junior_high' => 'Junior High School',
-                        'senior_high' => 'Senior High School',
-                        default => 'Not assigned',
-                    }
-                    : 'Not assigned',
                 'subject' => $lesson->subject ?? 'N/A',
                 'grade' => $lesson->grade_level ?? 'N/A',
                 'section' => $lesson->section ?? 'N/A',
@@ -613,8 +602,18 @@ class LessonController extends Controller
                 'dateSubmitted' => $submittedAt
                     ? $submittedAt->format('Y-m-d h:i A')
                     : 'Not submitted',
-                'daysWaiting' => $daysWaiting,
-                'priority' => $daysWaiting >= 2 ? 'high' : ($daysWaiting >= 1 ? 'medium' : 'high'),
+
+                'waitingTime' => $submittedAt
+                    ? $submittedAt->diffForHumans(null, true)
+                    : 'N/A',
+
+                'waitingMinutes' => $submittedAt
+                    ? $submittedAt->diffInMinutes(now())
+                    : 0,
+
+                'priority' => $submittedAt && $submittedAt->diffInHours(now()) >= 24
+                    ? 'high'
+                    : 'medium',
             ];
         })->toArray();
 

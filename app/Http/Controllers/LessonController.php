@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use App\Models\User;
 use App\Models\AppNotification;
+use App\Models\LessonTemplate;
+use Illuminate\Support\Facades\Storage;
 
 class LessonController extends Controller
 {
@@ -395,34 +397,50 @@ class LessonController extends Controller
 
     public function createFromTemplate()
     {
-        $templatePath = storage_path('app/templates/default-lesson-template.docx');
+        $template = LessonTemplate::where('is_default', true)->first();
 
-        if (!file_exists($templatePath)) {
-            abort(404, 'Default lesson template not found.');
+        if (! $template) {
+            return redirect()
+                ->route('lesson.create-lesson')
+                ->with('error', 'No default lesson plan template is set. Please ask the admin to upload one.');
+        }
+
+        $templatePath = storage_path('app/public/' . $template->file_path);
+
+        if (! file_exists($templatePath)) {
+            return redirect()
+                ->route('lesson.create-lesson')
+                ->with('error', 'The default lesson plan template file was not found.');
         }
 
         $title = $this->generateUniqueLessonTitle('Untitled Lesson Plan');
+
         $fileName = $title . '.docx';
+
         $path = 'lessons/' . Str::uuid() . '.docx';
-        $destinationPath = storage_path('app/public/' . $path);
 
-        if (!is_dir(dirname($destinationPath))) {
-            mkdir(dirname($destinationPath), 0755, true);
-        }
-
-        copy($templatePath, $destinationPath);
+        Storage::disk('public')->put(
+            $path,
+            file_get_contents($templatePath)
+        );
 
         $lesson = Lesson::create([
             'teacher_id' => Auth::id(),
             'title' => $title,
             'subject' => null,
             'grade_level' => null,
+            'section' => null,
+            'term' => null,
             'content' => null,
+
             'file_path' => $path,
             'file_name' => $fileName,
             'file_type' => 'docx',
-            'document_key' => 'lesson-' . uniqid() . '-' . time(),
+            'document_key' => 'lesson-' . Str::uuid(),
+
             'status' => 'draft',
+            'has_revision_changes' => false,
+            'is_revision_resubmitted' => false,
         ]);
 
         return redirect()->route('lesson.edit', $lesson);

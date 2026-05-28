@@ -1,163 +1,267 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="flex h-screen bg-gray-100">
+    @php
+        $templates = collect($templates ?? []);
+        $defaultTemplate = $defaultTemplate ?? null;
+    @endphp
 
-        @php
-            $templates = collect([
-                (object) [
-                    'id' => 1,
-                    'name' => 'Standard DLL Template',
-                    'description' => 'Default DepEd-compliant template',
-                    'sections' => 8,
-                    'status' => 'active',
-                    'isDefault' => true,
-                ],
-                (object) [
-                    'id' => 2,
-                    'name' => 'MELC Template',
-                    'description' => 'MELC aligned version',
-                    'sections' => 9,
-                    'status' => 'active',
-                    'isDefault' => false,
-                ],
-            ]);
+    {{-- Header --}}
+    <div class="mb-8 flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl mb-2 text-gray-900">
+                Lesson Plan Templates
+            </h1>
 
-            $templateSections = [
-                ['name' => 'Objectives', 'required' => true],
-                ['name' => 'Content', 'required' => true],
-                ['name' => 'Procedures', 'required' => true],
-            ];
-        @endphp
+            <p class="text-gray-600">
+                Upload and manage the default lesson plan template used by teachers
+            </p>
+        </div>
+    </div>
 
-        <div class="flex-1 flex flex-col overflow-hidden">
+    {{-- Success / Error Messages --}}
+    @if (session('success'))
+        <div class="mb-4 rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700">
+            {{ session('success') }}
+        </div>
+    @endif
 
+    @if (session('error'))
+        <div class="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+            {{ session('error') }}
+        </div>
+    @endif
 
+    @if ($errors->any())
+        <div class="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+            <ul class="list-disc list-inside">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
-            <main class="flex-1 overflow-y-auto p-8">
+    {{-- Summary Cards --}}
+    <div class="grid grid-cols-4 gap-6 mb-8">
 
-                {{-- Header --}}
-                <div class="flex justify-between items-center mb-8">
-                    <div>
-                        <h1 class="text-3xl text-gray-900">Template Editor</h1>
-                        <p class="text-gray-600">Create and manage lesson plan templates</p>
+        <div class="bg-white p-6 rounded-lg shadow-md">
+            <div class="text-sm text-gray-600 mb-2">
+                Total Templates
+            </div>
+
+            <div class="text-3xl text-gray-900">
+                {{ $templates->count() }}
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow-md">
+            <div class="text-sm text-gray-600 mb-2">
+                Default Template
+            </div>
+
+            <div class="text-base text-gray-900 truncate">
+                {{ $defaultTemplate?->name ?? 'Not set' }}
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow-md">
+            <div class="text-sm text-gray-600 mb-2">
+                Template Format
+            </div>
+
+            <div class="text-3xl text-blue-600">
+                DOCX
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow-md">
+            <div class="text-sm text-gray-600 mb-2">
+                Uploaded Templates
+            </div>
+
+            <div class="text-3xl text-green-600">
+                {{ $templates->count() }}
+            </div>
+        </div>
+
+    </div>
+
+    {{-- Upload Template --}}
+    <div class="bg-white rounded-lg p-6 shadow-md mb-8">
+        <h2 class="text-xl text-gray-900 mb-4">
+            Upload New Lesson Plan Template
+        </h2>
+
+        <form method="POST" action="{{ route('admin.template.store') }}" enctype="multipart/form-data"
+            class="grid grid-cols-2 gap-4">
+            @csrf
+
+            <input type="text" name="name" placeholder="Template Name"
+                value="{{ old('name') }}"
+                class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                required>
+
+            <input type="file" name="template_file" accept=".docx"
+                class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                required>
+
+            <textarea name="description" placeholder="Description"
+                class="col-span-2 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                rows="3">{{ old('description') }}</textarea>
+
+            <div class="col-span-2 flex justify-end">
+                <button type="submit"
+                    class="px-6 py-2 rounded-lg text-white bg-green-600 hover:bg-green-700 transition">
+                    Upload Template
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {{-- Current Default Template --}}
+    <div class="bg-white rounded-lg p-6 shadow-md mb-8">
+        <h2 class="text-xl text-gray-900 mb-4">
+            Current Default Template
+        </h2>
+
+        @if ($defaultTemplate)
+            <div class="flex items-center justify-between border border-green-200 bg-green-50 rounded-lg p-4">
+                <div>
+                    <div class="text-base text-gray-900">
+                        {{ $defaultTemplate->name }}
                     </div>
 
-                    <button class="bg-green-500 text-white px-6 py-3 rounded-lg hover:shadow-lg">
-                        + New Template
-                    </button>
-                </div>
-
-                {{-- Summary --}}
-                <div class="grid grid-cols-4 gap-6 mb-8">
-
-                    <div class="bg-white p-6 rounded-lg shadow">
-                        <p class="text-sm text-gray-600">Total Templates</p>
-                        <p class="text-3xl text-gray-900">{{ $templates->count() }}</p>
+                    <div class="text-sm text-gray-600">
+                        {{ $defaultTemplate->file_name }}
                     </div>
 
-                    <div class="bg-white p-6 rounded-lg shadow">
-                        <p class="text-sm text-gray-600">Active</p>
-                        <p class="text-3xl text-green-600">
-                            {{ $templates->where('status', 'active')->count() }}
-                        </p>
-                    </div>
-
-                    <div class="bg-white p-6 rounded-lg shadow">
-                        <p class="text-sm text-gray-600">Default Template</p>
-                        <p class="text-gray-900">
-                            {{ optional($templates->firstWhere('isDefault', true))->name }}
-                        </p>
-                    </div>
-
-                    <div class="bg-white p-6 rounded-lg shadow">
-                        <p class="text-sm text-gray-600">Avg Sections</p>
-                        <p class="text-3xl text-blue-600">
-                            {{ round($templates->avg('sections')) }}
-                        </p>
-                    </div>
-
-                </div>
-
-                {{-- Layout --}}
-                <div class="grid grid-cols-3 gap-8">
-
-                    {{-- Templates List --}}
-                    <div>
-                        <div class="bg-white p-6 rounded-lg shadow">
-                            <h2 class="text-lg mb-4">Templates</h2>
-
-                            <div class="space-y-3">
-                                @foreach ($templates as $template)
-                                    <div class="p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
-
-                                        <div class="flex justify-between">
-                                            <h3 class="text-sm text-gray-900">{{ $template->name }}</h3>
-
-                                            @if ($template->isDefault)
-                                                <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
-                                                    Default
-                                                </span>
-                                            @endif
-                                        </div>
-
-                                        <p class="text-xs text-gray-500 mt-1">
-                                            {{ $template->description }}
-                                        </p>
-
-                                        <div class="flex justify-between mt-2 text-xs text-gray-500">
-                                            <span>{{ $template->sections }} sections</span>
-
-                                            <span
-                                                class="px-2 py-1 rounded
-                                            {{ $template->status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700' }}">
-                                                {{ $template->status }}
-                                            </span>
-                                        </div>
-
-                                    </div>
-                                @endforeach
-                            </div>
+                    @if ($defaultTemplate->description)
+                        <div class="text-sm text-gray-500 mt-1">
+                            {{ $defaultTemplate->description }}
                         </div>
-                    </div>
+                    @endif
+                </div>
 
-                    {{-- Template Editor --}}
-                    <div class="col-span-2">
+                <span class="px-3 py-1 rounded-full text-xs bg-green-100 text-green-700">
+                    Default
+                </span>
+            </div>
+        @else
+            <div class="border border-yellow-200 bg-yellow-50 rounded-lg p-4 text-sm text-yellow-700">
+                No default lesson plan template is currently set. Upload a template first.
+            </div>
+        @endif
+    </div>
 
-                        <div class="bg-white p-6 rounded-lg shadow">
+    {{-- Templates Table --}}
+    <div class="bg-white rounded-lg shadow-md overflow-hidden pb-8">
+        <div class="p-6 border-b border-gray-200">
+            <h2 class="text-xl text-gray-900">
+                Uploaded Templates
+            </h2>
+        </div>
 
-                            <h2 class="text-xl mb-4">Template Sections</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full">
 
-                            @foreach ($templateSections as $i => $section)
-                                <div class="flex justify-between items-center border p-4 rounded mb-2">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="text-left py-4 px-6 text-sm text-gray-600">Template Name</th>
+                        <th class="text-left py-4 px-6 text-sm text-gray-600">File Name</th>
+                        <th class="text-left py-4 px-6 text-sm text-gray-600">Uploaded By</th>
+                        <th class="text-left py-4 px-6 text-sm text-gray-600">Uploaded Date</th>
+                        <th class="text-center py-4 px-6 text-sm text-gray-600">Default</th>
+                        <th class="text-center py-4 px-6 text-sm text-gray-600">Actions</th>
+                    </tr>
+                </thead>
 
-                                    <div class="flex items-center space-x-3">
-                                        <span class="text-gray-700">
-                                            {{ $i + 1 }}. {{ $section['name'] }}
-                                        </span>
+                <tbody>
+                    @forelse ($templates as $template)
+                        <tr class="border-b border-gray-100 hover:bg-gray-50">
 
-                                        @if ($section['required'])
-                                            <span class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded">
-                                                Required
-                                            </span>
-                                        @endif
+                            <td class="py-4 px-6">
+                                <div class="text-sm text-gray-900">
+                                    {{ $template->name }}
+                                </div>
+
+                                @if ($template->description)
+                                    <div class="text-xs text-gray-500 mt-1">
+                                        {{ $template->description }}
                                     </div>
+                                @endif
+                            </td>
 
-                                    <div class="flex space-x-2 text-sm">
-                                        <button class="text-blue-600">Edit</button>
-                                        <button class="text-red-600">Delete</button>
-                                    </div>
+                            <td class="py-4 px-6 text-sm text-gray-700">
+                                {{ $template->file_name }}
+                            </td>
+
+                            <td class="py-4 px-6 text-sm text-gray-700">
+                                {{ $template->uploader
+                                    ? trim(($template->uploader->fname ?? '') . ' ' . ($template->uploader->lname ?? ''))
+                                    : 'Unknown' }}
+                            </td>
+
+                            <td class="py-4 px-6 text-sm text-gray-700">
+                                {{ $template->created_at?->format('M d, Y') ?? 'N/A' }}
+                            </td>
+
+                            <td class="py-4 px-6 text-center">
+                                @if ($template->is_default)
+                                    <span class="px-3 py-1 rounded-full text-xs bg-green-100 text-green-700">
+                                        Default
+                                    </span>
+                                @else
+                                    <form method="POST" action="{{ route('admin.template.default', $template) }}">
+                                        @csrf
+                                        @method('PATCH')
+
+                                        <button type="submit"
+                                            class="px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-700 hover:bg-blue-200">
+                                            Set Default
+                                        </button>
+                                    </form>
+                                @endif
+                            </td>
+
+                            <td class="py-4 px-6">
+                                <div class="flex justify-center space-x-2">
+
+                                    <a href="{{ asset('storage/' . $template->file_path) }}"
+                                        target="_blank"
+                                        class="px-3 py-1 rounded text-xs bg-gray-100 text-gray-700 hover:bg-gray-200">
+                                        View
+                                    </a>
+
+                                    <form method="POST" action="{{ route('admin.template.delete', $template) }}"
+                                        onsubmit="return confirm('Are you sure you want to delete this template?');">
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <button type="submit"
+                                            class="px-3 py-1 rounded text-xs
+                                                {{ $template->is_default
+                                                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                                    : 'bg-red-100 text-red-700 hover:bg-red-200' }}"
+                                            {{ $template->is_default ? 'disabled' : '' }}>
+                                            Delete
+                                        </button>
+                                    </form>
 
                                 </div>
-                            @endforeach
+                            </td>
 
-                        </div>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="py-12 text-center text-gray-500">
+                                No lesson plan templates uploaded yet.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
 
-                    </div>
-
-                </div>
-
-            </main>
+            </table>
         </div>
     </div>
 @endsection

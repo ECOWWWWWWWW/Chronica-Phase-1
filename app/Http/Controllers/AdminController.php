@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use App\Models\LessonTemplate;
+use Illuminate\Support\Facades\Storage;
 
 class AdminController extends Controller
 {
@@ -75,7 +77,78 @@ class AdminController extends Controller
 
     public function template()
     {
-        return view('admin.template');
+        $templates = LessonTemplate::with('uploader')
+            ->latest()
+            ->get();
+
+        $defaultTemplate = LessonTemplate::where('is_default', true)->first();
+
+        return view('admin.template', compact('templates', 'defaultTemplate'));
+    }
+
+    public function storeTemplate(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'template_file' => ['required', 'file', 'mimes:docx', 'max:10240'],
+        ]);
+
+        $file = $request->file('template_file');
+
+        $path = $file->store('lesson-templates', 'public');
+
+        $isFirstTemplate = LessonTemplate::count() === 0;
+
+        LessonTemplate::create([
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? null,
+            'file_path' => $path,
+            'file_name' => $file->getClientOriginalName(),
+            'file_type' => $file->getClientOriginalExtension(),
+            'is_default' => $isFirstTemplate,
+            'uploaded_by' => auth()->id(),
+        ]);
+
+        return redirect()
+            ->route('admin.template')
+            ->with('success', $isFirstTemplate
+                ? 'Lesson plan template uploaded and set as default.'
+                : 'Lesson plan template uploaded successfully.');
+    }
+
+    public function setDefaultTemplate(LessonTemplate $template)
+    {
+        LessonTemplate::query()->update([
+            'is_default' => false,
+        ]);
+
+        $template->update([
+            'is_default' => true,
+        ]);
+
+        return redirect()
+            ->route('admin.template')
+            ->with('success', 'Default lesson plan template updated successfully.');
+    }
+
+    public function deleteTemplate(LessonTemplate $template)
+    {
+        if ($template->is_default) {
+            return redirect()
+                ->route('admin.template')
+                ->with('error', 'You cannot delete the default template. Set another template as default first.');
+        }
+
+        if ($template->file_path) {
+            Storage::disk('public')->delete($template->file_path);
+        }
+
+        $template->delete();
+
+        return redirect()
+            ->route('admin.template')
+            ->with('success', 'Lesson plan template deleted successfully.');
     }
 
     public function showProfile($id)

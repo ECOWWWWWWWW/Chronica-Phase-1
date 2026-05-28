@@ -20,7 +20,7 @@
                 ['icon' => 'layout-dashboard', 'label' => 'Dashboard', 'path' => '/admin/dashboard'],
                 ['icon' => 'users', 'label' => 'User Management', 'path' => '/user_management'],
                 ['icon' => 'upload', 'label' => 'MELC Upload', 'path' => '/melc'],
-                ['icon' => 'file-text', 'label' => 'Template Editor', 'path' => '/template'],
+                ['icon' => 'file-text', 'label' => 'Templates', 'path' => '/template'],
                 ['icon' => 'settings', 'label' => 'Settings', 'path' => '/admin/settings'],
             ];
         @endphp

@@ -113,6 +113,15 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/template', [AdminController::class, 'template'])
         ->name('admin.template');
 
+    Route::post('/template', [AdminController::class, 'storeTemplate'])
+        ->name('admin.template.store');
+
+    Route::patch('/template/{template}/default', [AdminController::class, 'setDefaultTemplate'])
+        ->name('admin.template.default');
+
+    Route::delete('/template/{template}', [AdminController::class, 'deleteTemplate'])
+        ->name('admin.template.delete');
+
     Route::get('/admin/settings', [AdminController::class, 'settings'])
         ->name('admin.settings');
 

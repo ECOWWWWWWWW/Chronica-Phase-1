@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use App\Models\LessonTemplate;
 use Illuminate\Support\Facades\Storage;
+use App\Models\SystemSetting;
 
 class AdminController extends Controller
 {
@@ -72,7 +73,74 @@ class AdminController extends Controller
 
     public function settings()
     {
-        return view('admin.settings');
+        $schoolYear = SystemSetting::getValue('school_year', '2025-2026');
+
+        $schoolYearStart = (int) (explode('-', $schoolYear)[0] ?? now()->year);
+
+        $currentYear = now()->year;
+
+        $allowedSchoolYearStarts = range($currentYear - 1, $currentYear + 2);
+
+        $settings = [
+            'school_year' => $schoolYear,
+            'school_year_start' => $schoolYearStart,
+            'submission_deadline_day' => SystemSetting::getValue('submission_deadline_day', 'Friday'),
+            'submission_deadline_time' => SystemSetting::getValue('submission_deadline_time', '23:59'),
+        ];
+
+        return view('admin.settings', compact('settings', 'allowedSchoolYearStarts'));
+    }
+
+    public function updateSettings(Request $request)
+    {
+        $currentYear = now()->year;
+
+        $allowedSchoolYearStarts = range($currentYear - 1, $currentYear + 5);
+
+        $validated = $request->validate([
+            'school_year_start' => [
+                'required',
+                'integer',
+                Rule::in($allowedSchoolYearStarts),
+            ],
+
+            'submission_deadline_day' => [
+                'required',
+                'in:Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday',
+            ],
+
+            'submission_deadline_time' => [
+                'required',
+                'date_format:H:i',
+            ],
+        ]);
+
+        $schoolYearStart = (int) $validated['school_year_start'];
+        $schoolYearEnd = $schoolYearStart + 1;
+
+        SystemSetting::setValue('school_year', $schoolYearStart . '-' . $schoolYearEnd);
+        SystemSetting::setValue('submission_deadline_day', $validated['submission_deadline_day']);
+        SystemSetting::setValue('submission_deadline_time', $validated['submission_deadline_time']);
+
+        return redirect()
+            ->route('admin.settings')
+            ->with('success', 'System settings updated successfully.');
+    }
+
+    public function updatePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $request->user()->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        return redirect()
+            ->route('admin.settings')
+            ->with('success', 'Password updated successfully.');
     }
 
     public function template()

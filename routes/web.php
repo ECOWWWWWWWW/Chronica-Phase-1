@@ -125,6 +125,12 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/settings', [AdminController::class, 'settings'])
         ->name('admin.settings');
 
+    Route::patch('/admin/settings', [AdminController::class, 'updateSettings'])
+        ->name('admin.settings.update');
+
+    Route::patch('/admin/settings/password', [AdminController::class, 'updatePassword'])
+        ->name('admin.settings.password');
+
     Route::get('/user_management', [AdminController::class, 'users'])
         ->name('admin.users');
 

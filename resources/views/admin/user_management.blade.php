@@ -174,6 +174,7 @@
             <thead class="bg-gray-50">
                 <tr>
                     <th class="p-4 text-left text-sm">User</th>
+                    <th class="p-4 text-left text-sm">Gender</th>
                     <th class="p-4 text-left text-sm">Role</th>
                     <th class="p-4 text-left text-sm">Teaching Level</th>
                     <th class="p-4 text-left text-sm">Lessons</th>
@@ -196,6 +197,22 @@
                                 <div class="text-sm text-gray-900">{{ $user->lname }}</div>
                                 <div class="text-xs text-gray-500">{{ $user->email }}</div>
                             </div>
+                        </td>
+
+                        <td class="p-4 text-sm text-gray-700">
+                            @if ($user->gender === 'Male')
+                                <span class="px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-700">
+                                    Male
+                                </span>
+                            @elseif ($user->gender === 'Female')
+                                <span class="px-3 py-1 rounded-full text-xs bg-pink-100 text-pink-700">
+                                    Female
+                                </span>
+                            @else
+                                <span class="px-3 py-1 rounded-full text-xs bg-gray-100 text-gray-600">
+                                    Not set
+                                </span>
+                            @endif
                         </td>
 
                         {{-- ROLE --}}
@@ -234,13 +251,35 @@
                         <td class="p-4">
                             <div class="flex justify-center space-x-2">
 
-                                <button class="p-2 hover:bg-blue-50 rounded">
-                                    <i data-lucide="edit" class="w-4 h-4 text-blue-600"></i>
-                                </button>
+                                @if (auth()->id() === $user->id)
+                                    <span class="px-3 py-1 rounded-full text-xs bg-gray-100 text-gray-600">
+                                        Current Account
+                                    </span>
+                                @else
+                                    <button type="button"
+                                        onclick="openEditUserModal(
+                                            {{ $user->id }},
+                                            @js($user->fname),
+                                            @js($user->lname),
+                                            @js($user->gender),
+                                            @js($user->email),
+                                            @js($user->role),
+                                            @js($user->teaching_level)
+                                        )"
+                                        class="p-2 hover:bg-blue-50 rounded">
+                                        <i data-lucide="edit" class="w-4 h-4 text-blue-600"></i>
+                                    </button>
 
-                                <button class="p-2 hover:bg-red-50 rounded">
-                                    <i data-lucide="trash-2" class="w-4 h-4 text-red-600"></i>
-                                </button>
+                                    <form method="POST" action="{{ route('admin.users.delete', $user) }}"
+                                        onsubmit="return confirm('Are you sure you want to delete this user? This action cannot be undone.')">
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <button type="submit" class="p-2 hover:bg-red-50 rounded">
+                                            <i data-lucide="trash-2" class="w-4 h-4 text-red-600"></i>
+                                        </button>
+                                    </form>
+                                @endif
 
                             </div>
                         </td>
@@ -251,6 +290,103 @@
 
         </table>
 
+        <div class="mt-6">
+            {{ $users->links() }}
+        </div>
+
+    </div>
+
+    {{-- EDIT USER MODAL --}}
+    <div id="editUserModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black bg-opacity-40" onclick="closeEditUserModal()"></div>
+
+        <div class="relative mx-auto mt-20 bg-white rounded-lg shadow-xl w-full max-w-3xl p-6">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-xl text-gray-900">
+                        Edit User
+                    </h2>
+                    <p class="text-sm text-gray-600">
+                        Update user details or reset the user password.
+                    </p>
+                </div>
+
+                <button type="button" onclick="closeEditUserModal()" class="p-2 rounded-lg hover:bg-gray-100">
+                    <i data-lucide="x" class="w-5 h-5 text-gray-600"></i>
+                </button>
+            </div>
+
+            <form id="editUserForm" method="POST" class="grid grid-cols-2 gap-4">
+                @csrf
+                @method('PATCH')
+
+                <input type="text" id="edit_fname" name="fname" placeholder="First Name"
+                    class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required>
+
+                <input type="text" id="edit_lname" name="lname" placeholder="Last Name"
+                    class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required>
+
+                <select id="edit_gender" name="gender"
+                    class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required>
+                    <option value="">Select Gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                </select>
+
+                <input type="email" id="edit_email" name="email" placeholder="Email"
+                    class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required>
+
+                <select id="edit_role" name="role" onchange="toggleEditTeachingLevel()"
+                    class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required>
+                    <option value="">Select Role</option>
+                    <option value="admin">Administrator</option>
+                    <option value="teacher">Teacher</option>
+                    <option value="school_head">School Head</option>
+                </select>
+
+                <select id="edit_teaching_level" name="teaching_level"
+                    class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 hidden">
+                    <option value="">Select Teaching Level</option>
+                    <option value="junior_high">Junior High School</option>
+                    <option value="senior_high">Senior High School</option>
+                </select>
+
+                <div class="col-span-2 border-t pt-4 mt-2">
+                    <h3 class="text-sm text-gray-900 mb-2">
+                        Reset Password
+                    </h3>
+
+                    <p class="text-xs text-gray-500 mb-4">
+                        Leave password fields blank if you do not want to change the password.
+                    </p>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="password" name="password" placeholder="New Password"
+                            class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+                        <input type="password" name="password_confirmation" placeholder="Confirm New Password"
+                            class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div class="col-span-2 flex justify-end space-x-3 mt-4">
+                    <button type="button" onclick="closeEditUserModal()"
+                        class="px-6 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                        class="px-6 py-2 rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
 
@@ -288,6 +424,52 @@
 
         if (window.lucide) {
             lucide.createIcons();
+        }
+
+        function openEditUserModal(id, fname, lname, gender, email, role, teachingLevel) {
+            const modal = document.getElementById('editUserModal');
+            const form = document.getElementById('editUserForm');
+
+            form.action = `/admin/users/${id}`;
+
+            document.getElementById('edit_fname').value = fname ?? '';
+            document.getElementById('edit_lname').value = lname ?? '';
+            document.getElementById('edit_gender').value = gender ?? '';
+            document.getElementById('edit_email').value = email ?? '';
+            document.getElementById('edit_role').value = role ?? '';
+            document.getElementById('edit_teaching_level').value = teachingLevel ?? '';
+
+            toggleEditTeachingLevel();
+
+            modal.classList.remove('hidden');
+
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        function closeEditUserModal() {
+            const modal = document.getElementById('editUserModal');
+            const form = document.getElementById('editUserForm');
+
+            modal.classList.add('hidden');
+            form.reset();
+        }
+
+        function toggleEditTeachingLevel() {
+            const role = document.getElementById('edit_role');
+            const teachingLevel = document.getElementById('edit_teaching_level');
+
+            if (!role || !teachingLevel) return;
+
+            if (role.value === 'teacher') {
+                teachingLevel.classList.remove('hidden');
+                teachingLevel.setAttribute('required', 'required');
+            } else {
+                teachingLevel.classList.add('hidden');
+                teachingLevel.removeAttribute('required');
+                teachingLevel.value = '';
+            }
         }
     </script>
 @endsection

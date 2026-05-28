@@ -104,8 +104,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::delete('/admin_profile', [AdminController::class, 'deleteProfile'])
         ->name('delete.admin_profile');
 
-    Route::delete('/admin_profile/{id}', [AdminController::class, 'deleteUser'])
-        ->name('delete.user');
+    Route::delete('/admin/users/{user}', [AdminController::class, 'deleteUser'])
+        ->name('admin.users.delete');
 
     Route::get('/melc', [AdminController::class, 'melc'])
         ->name('admin.melc');
@@ -136,6 +136,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::post('/user_management', [AdminController::class, 'storeUser'])
         ->name('admin.users.store');
+
+    Route::patch('/admin/users/{user}', [AdminController::class, 'updateUser'])
+        ->name('admin.users.update');
+
 });
 
 

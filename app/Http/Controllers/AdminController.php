@@ -42,12 +42,12 @@ class AdminController extends Controller
         return view('head.index');
     }
 
-    public function users(Request $request)
+    public function users()
     {
         $query = User::withCount('lessons');
 
-        if ($request->filled('search')) {
-            $search = $request->search;
+        if (request('search')) {
+            $search = request('search');
 
             $query->where(function ($q) use ($search) {
                 $q->where('fname', 'like', "%{$search}%")
@@ -56,15 +56,67 @@ class AdminController extends Controller
             });
         }
 
-        if ($request->filled('role') && $request->role !== 'all') {
-            $query->where('role', $request->role);
+        if (request('role') && request('role') !== 'all') {
+            $query->where('role', request('role'));
         }
 
-        $users = $query->latest()
+        $users = $query
+            ->orderBy('role')
+            ->orderBy('lname')
             ->paginate(10)
             ->withQueryString();
 
         return view('admin.user_management', compact('users'));
+    }
+
+    public function updateUser(Request $request, User $user)
+    {
+        $authUser = Auth::user();
+
+        if ($authUser->id === $user->id) {
+            return redirect()
+                ->route('admin.users')
+                ->with('error', 'You cannot edit your own account from User Management. Use Account Settings instead.');
+        }
+
+        $validated = $request->validate([
+            'fname' => ['required', 'string', 'max:255'],
+            'lname' => ['required', 'string', 'max:255'],
+            'gender' => ['required', 'in:Male,Female'],
+            'email' => [
+                'required',
+                'email',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
+            'role' => ['required', 'in:admin,teacher,school_head'],
+            'teaching_level' => [
+                Rule::requiredIf($request->role === 'teacher'),
+                'nullable',
+                'in:junior_high,senior_high',
+            ],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user->update([
+            'fname' => $validated['fname'],
+            'lname' => $validated['lname'],
+            'gender' => $validated['gender'],
+            'email' => $validated['email'],
+            'role' => $validated['role'],
+            'teaching_level' => $validated['role'] === 'teacher'
+                ? $validated['teaching_level']
+                : null,
+        ]);
+
+        if (!empty($validated['password'])) {
+            $user->update([
+                'password' => Hash::make($validated['password']),
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.users')
+            ->with('success', 'User updated successfully.');
     }
 
     public function melc()
@@ -284,12 +336,19 @@ class AdminController extends Controller
         return redirect()->back();
     }
 
-    public function deleteUser($id)
+    public function deleteUser(User $user)
     {
-        $user = User::findorFail($id);
+        if (Auth::id() === $user->id) {
+            return redirect()
+                ->route('admin.users')
+                ->with('error', 'You cannot delete your own admin account.');
+        }
+
         $user->delete();
 
-        return redirect()->route('supaadmin');
+        return redirect()
+            ->route('admin.users')
+            ->with('success', 'User deleted successfully.');
     }
 
     public function deleteProfile()

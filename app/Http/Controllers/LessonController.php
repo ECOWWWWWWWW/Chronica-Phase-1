@@ -28,7 +28,7 @@ class LessonController extends Controller
             'subject' => ['nullable', 'string', 'max:255'],
             'grade_level' => ['nullable', 'string', 'max:255'],
             'content' => ['nullable', 'string'],
-            'status' => ['nullable', 'string', 'in:draft,pending,approved,rejected,returned'],
+            'status' => ['nullable', 'string', 'in:draft,pending,approved,returned,archived'],
         ]);
 
         $lesson = Lesson::create([
@@ -56,7 +56,7 @@ class LessonController extends Controller
             'subject' => ['nullable', 'string', 'max:255'],
             'grade_level' => ['nullable', 'string', 'max:255'],
             'content' => ['nullable', 'string'],
-            'status' => ['nullable', 'string', 'in:draft,pending,approved,rejected,returned'],
+            'status' => ['nullable', 'string', 'in:draft,pending,approved,returned,archived'],
         ]);
 
         $lesson->update([
@@ -301,16 +301,49 @@ class LessonController extends Controller
     {
         $teacherId = Auth::id();
 
-        $schoolYear = SystemSetting::getValue('school_year', '2025-2026');
+        $settings = $this->getSystemSettings();
 
-        $submissionDeadlineDay = SystemSetting::getValue('submission_deadline_day', 'Friday');
+        $timezone = 'Asia/Manila';
 
-        $submissionDeadlineTime = SystemSetting::getValue('submission_deadline_time', '23:59');
+        $now = now($timezone);
 
-        $formattedSubmissionDeadlineTime = Carbon::createFromFormat('H:i', $submissionDeadlineTime)
-            ->format('h:i A');
+        $startOfWeek = $now->copy()->startOfWeek();
 
-        $weeklySubmissionDeadline = $submissionDeadlineDay . ', ' . $formattedSubmissionDeadlineTime;
+        $endOfWeek = $now->copy()->endOfWeek();
+
+        $currentWeekDeadline = $this->getCurrentWeekDeadline($settings);
+
+        $deadlineHasPassed = $now->greaterThan($currentWeekDeadline);
+
+        $firstSubmissionThisWeek = Lesson::where('teacher_id', $teacherId)
+            ->whereNotNull('submitted_at')
+            ->whereBetween('submitted_at', [$startOfWeek, $endOfWeek])
+            ->orderBy('submitted_at')
+            ->first();
+
+        if ($firstSubmissionThisWeek) {
+            $submittedAt = $firstSubmissionThisWeek->submitted_at->timezone('Asia/Manila');
+
+            if ($submittedAt->lessThanOrEqualTo($currentWeekDeadline)) {
+                $weeklyComplianceStatus = 'On Time';
+                $weeklyComplianceColor = 'green';
+            } else {
+                $weeklyComplianceStatus = 'Late';
+                $weeklyComplianceColor = 'red';
+            }
+        } else {
+            if ($deadlineHasPassed) {
+                $weeklyComplianceStatus = 'Missing';
+                $weeklyComplianceColor = 'red';
+            } else {
+                $weeklyComplianceStatus = 'Pending Submission';
+                $weeklyComplianceColor = 'amber';
+            }
+        }
+
+        $firstSubmittedThisWeek = $firstSubmissionThisWeek?->submitted_at
+            ? $firstSubmissionThisWeek->submitted_at->timezone('Asia/Manila')->format('M d, h:i A')
+            : null;
 
         $pendingCount = Lesson::where('teacher_id', $teacherId)
             ->where('status', 'pending')
@@ -325,7 +358,7 @@ class LessonController extends Controller
             ->count();
 
         $revisionCount = Lesson::where('teacher_id', $teacherId)
-            ->whereIn('status', ['rejected', 'returned'])
+            ->where('status', 'returned')
             ->count();
 
         $submittedThisWeek = Lesson::where('teacher_id', $teacherId)
@@ -344,7 +377,7 @@ class LessonController extends Controller
             ->count();
 
         $reviewedCount = Lesson::where('teacher_id', $teacherId)
-            ->whereIn('status', ['approved', 'rejected', 'returned'])
+            ->whereIn('status', ['approved', 'returned'])
             ->count();
 
         $approvalRate = $reviewedCount > 0
@@ -385,11 +418,12 @@ class LessonController extends Controller
             'recentLessons',
             'draftsThisWeek',
             'averageReviewTime',
-            'schoolYear',
-            'weeklySubmissionDeadline',
-            'submissionDeadlineDay',
-            'submissionDeadlineTime',
-            'formattedSubmissionDeadlineTime',
+            'settings',
+            'weeklyComplianceStatus',
+            'weeklyComplianceColor',
+            'firstSubmittedThisWeek',
+            'currentWeekDeadline',
+            'deadlineHasPassed',
         ));
     }
 
@@ -636,7 +670,7 @@ class LessonController extends Controller
             ->get();
 
         $reviewedCount = Lesson::where('teacher_id', $teacherId)
-            ->whereIn('status', ['approved', 'returned', 'rejected'])
+            ->whereIn('status', ['approved', 'returned'])
             ->count();
 
         $approvedCount = $allApprovedLessons->count();
@@ -887,7 +921,7 @@ class LessonController extends Controller
                 $query->where('teacher_id', Auth::id());
             })
             ->when(Auth::user()->role === 'school_head', function ($query) {
-                $query->whereIn('status', ['pending', 'approved', 'returned', 'rejected']);
+                $query->whereIn('status', ['pending', 'approved', 'returned']);
             })
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
@@ -927,5 +961,52 @@ class LessonController extends Controller
         }
 
         return $title;
+    }
+
+    private function getSystemSettings(): array
+    {
+        $schoolYear = SystemSetting::getValue('school_year', '2025-2026');
+
+        $submissionDeadlineDay = SystemSetting::getValue('submission_deadline_day', 'Friday');
+
+        $submissionDeadlineTime = SystemSetting::getValue('submission_deadline_time', '23:59');
+
+        $formattedSubmissionDeadlineTime = Carbon::createFromFormat('H:i', $submissionDeadlineTime)
+            ->format('h:i A');
+
+        return [
+            'schoolYear' => $schoolYear,
+            'submissionDeadlineDay' => $submissionDeadlineDay,
+            'submissionDeadlineTime' => $submissionDeadlineTime,
+            'formattedSubmissionDeadlineTime' => $formattedSubmissionDeadlineTime,
+            'weeklySubmissionDeadline' => $submissionDeadlineDay . ', ' . $formattedSubmissionDeadlineTime,
+        ];
+    }
+
+    private function getCurrentWeekDeadline(array $settings): Carbon
+    {
+        $timezone = 'Asia/Manila';
+
+        $startOfWeek = now($timezone)->startOfWeek();
+
+        $dayMap = [
+            'Monday' => 0,
+            'Tuesday' => 1,
+            'Wednesday' => 2,
+            'Thursday' => 3,
+            'Friday' => 4,
+            'Saturday' => 5,
+            'Sunday' => 6,
+        ];
+
+        $deadlineDay = $settings['submissionDeadlineDay'] ?? 'Friday';
+        $deadlineTime = $settings['submissionDeadlineTime'] ?? '23:59';
+
+        [$hour, $minute] = explode(':', $deadlineTime);
+
+        return $startOfWeek
+            ->copy()
+            ->addDays($dayMap[$deadlineDay] ?? 4)
+            ->setTime((int) $hour, (int) $minute, 0);
     }
 }

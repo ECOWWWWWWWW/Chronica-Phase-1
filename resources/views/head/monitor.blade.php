@@ -51,6 +51,51 @@
         </div>
     </div>
 
+    {{-- Weekly Compliance Summary --}}
+    <div class="grid grid-cols-4 gap-6 mb-8">
+
+        <div class="bg-white rounded-lg p-6 shadow-md border-l-4 border-green-600">
+            <div class="text-sm text-gray-600 mb-2">On Time</div>
+            <div class="text-3xl text-green-600">
+                {{ $onTimeCount ?? 0 }}
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+                Submitted before deadline
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg p-6 shadow-md border-l-4 border-red-600">
+            <div class="text-sm text-gray-600 mb-2">Late</div>
+            <div class="text-3xl text-red-600">
+                {{ $lateCount ?? 0 }}
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+                Submitted after deadline
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg p-6 shadow-md border-l-4 border-amber-500">
+            <div class="text-sm text-gray-600 mb-2">Pending Submission</div>
+            <div class="text-3xl text-amber-600">
+                {{ $pendingSubmissionCount ?? 0 }}
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+                Deadline not yet passed
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg p-6 shadow-md border-l-4 border-gray-500">
+            <div class="text-sm text-gray-600 mb-2">Missing</div>
+            <div class="text-3xl text-gray-900">
+                {{ $missingCount ?? 0 }}
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+                No submission after deadline
+            </div>
+        </div>
+
+    </div>
+
     {{-- Key Metrics --}}
     <div class="grid grid-cols-4 gap-6 mb-8">
 
@@ -188,6 +233,7 @@
                     <tr>
                         <th class="text-left py-4 px-6 text-sm text-gray-600">Teacher</th>
                         <th class="text-center py-4 px-6 text-sm text-gray-600">Teaching Level</th>
+                        <th class="text-center py-4 px-6 text-sm text-gray-600">Weekly Compliance</th>
                         <th class="text-center py-4 px-6 text-sm text-gray-600">Total Submitted</th>
                         <th class="text-center py-4 px-6 text-sm text-gray-600">Approved</th>
                         <th class="text-center py-4 px-6 text-sm text-gray-600">Pending</th>
@@ -222,6 +268,31 @@
                                 <span class="px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-700">
                                     {{ $teacher['teachingLevel'] }}
                                 </span>
+                            </td>
+
+                            <td class="py-4 px-6 text-center">
+                                @php
+                                    $color = $teacher['weeklyComplianceColor'] ?? 'gray';
+
+                                    $classes = match ($color) {
+                                        'green' => 'bg-green-100 text-green-700',
+                                        'red' => 'bg-red-100 text-red-700',
+                                        'amber' => 'bg-amber-100 text-amber-700',
+                                        default => 'bg-gray-100 text-gray-700',
+                                    };
+                                @endphp
+
+                                <div class="flex flex-col items-center space-y-1">
+                                    <span class="px-3 py-1 rounded-full text-xs {{ $classes }}">
+                                        {{ $teacher['weeklyCompliance'] ?? 'N/A' }}
+                                    </span>
+
+                                    @if (!empty($teacher['firstSubmittedThisWeek']))
+                                        <span class="text-xs text-gray-500">
+                                            {{ $teacher['firstSubmittedThisWeek'] }}
+                                        </span>
+                                    @endif
+                                </div>
                             </td>
 
                             <td class="py-4 px-6 text-center">
@@ -281,7 +352,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-10 px-6 text-center text-gray-500">
+                            <td colspan="8" class="py-10 px-6 text-center text-gray-500">
                                 No teacher activity found.
                             </td>
                         </tr>

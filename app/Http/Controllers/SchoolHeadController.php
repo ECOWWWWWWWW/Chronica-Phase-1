@@ -162,7 +162,7 @@ class SchoolHeadController extends Controller
     {
         abort_unless(Auth::user()->role === 'school_head', 403);
 
-        $now = now();
+        $now = now('Asia/Manila');
         $currentYear = $now->year;
 
         if ($now->month >= 6) {
@@ -315,11 +315,17 @@ class SchoolHeadController extends Controller
 
         $settings = $this->getSystemSettings();
 
-        $startOfWeek = now()->startOfWeek();
-        $endOfWeek = now()->endOfWeek();
+        $timezone = 'Asia/Manila';
 
-        $lastWeekStart = now()->subWeek()->startOfWeek();
-        $lastWeekEnd = now()->subWeek()->endOfWeek();
+        $now = now($timezone);
+        $startOfWeek = $now->copy()->startOfWeek();
+        $endOfWeek = $now->copy()->endOfWeek();
+
+        $currentWeekDeadline = $this->getCurrentWeekDeadline($settings);
+        $deadlineHasPassed = $now->greaterThan($currentWeekDeadline);
+
+        $lastWeekStart = $now->copy()->subWeek()->startOfWeek();
+        $lastWeekEnd = $now->copy()->subWeek()->endOfWeek();
 
         $totalSubmissions = Lesson::whereNotNull('submitted_at')->count();
 
@@ -432,8 +438,13 @@ class SchoolHeadController extends Controller
                     $query->where('status', 'returned');
                 },
             ])
+            ->with(['lessons' => function ($query) use ($startOfWeek, $endOfWeek) {
+                $query->whereNotNull('submitted_at')
+                    ->whereBetween('submitted_at', [$startOfWeek, $endOfWeek])
+                    ->orderBy('submitted_at');
+            }])
             ->get()
-            ->map(function ($teacher) {
+            ->map(function ($teacher) use ($currentWeekDeadline, $deadlineHasPassed) {
                 $name = trim(($teacher->fname ?? '') . ' ' . ($teacher->lname ?? ''));
 
                 if ($name === '') {
@@ -445,6 +456,28 @@ class SchoolHeadController extends Controller
                 $approvalRate = $reviewed > 0
                     ? round(($teacher->approved / $reviewed) * 100)
                     : 0;
+
+                $firstSubmissionThisWeek = $teacher->lessons->first();
+
+                if ($firstSubmissionThisWeek) {
+                    $submittedAt = $firstSubmissionThisWeek->submitted_at->timezone('Asia/Manila');
+
+                    if ($submittedAt->lessThanOrEqualTo($currentWeekDeadline)) {
+                        $complianceStatus = 'On Time';
+                        $complianceColor = 'green';
+                    } else {
+                        $complianceStatus = 'Late';
+                        $complianceColor = 'red';
+                    }
+                } else {
+                    if ($deadlineHasPassed) {
+                        $complianceStatus = 'Missing';
+                        $complianceColor = 'red';
+                    } else {
+                        $complianceStatus = 'Pending Submission';
+                        $complianceColor = 'amber';
+                    }
+                }
 
                 return [
                     'id' => $teacher->id,
@@ -459,11 +492,24 @@ class SchoolHeadController extends Controller
                     'pending' => $teacher->pending,
                     'returned' => $teacher->returned,
                     'approvalRate' => $approvalRate,
+
+                    'weeklyCompliance' => $complianceStatus,
+                    'weeklyComplianceColor' => $complianceColor,
+                    'firstSubmittedThisWeek' => $firstSubmissionThisWeek?->submitted_at
+                        ? $firstSubmissionThisWeek->submitted_at->timezone('Asia/Manila')->format('M d, h:i A')
+                        : null,
                 ];
             })
             ->sortByDesc('submitted')
             ->values();
 
+        $onTimeCount = $teacherActivity->where('weeklyCompliance', 'On Time')->count();
+
+        $lateCount = $teacherActivity->where('weeklyCompliance', 'Late')->count();
+
+        $missingCount = $teacherActivity->where('weeklyCompliance', 'Missing')->count();
+
+        $pendingSubmissionCount = $teacherActivity->where('weeklyCompliance', 'Pending Submission')->count();
         /*
     |--------------------------------------------------------------------------
     | Subject Distribution Chart
@@ -513,7 +559,13 @@ class SchoolHeadController extends Controller
             'topPerformer',
             'mostActive',
             'needsAttention',
-            'settings'
+            'settings',
+            'onTimeCount',
+            'lateCount',
+            'missingCount',
+            'pendingSubmissionCount',
+            'currentWeekDeadline',
+            'deadlineHasPassed',
         ));
     }
 
@@ -710,6 +762,54 @@ class SchoolHeadController extends Controller
         abort_unless(Auth::user()->role === 'school_head', 403);
 
         $settings = $this->getSystemSettings();
+
+        $timezone = 'Asia/Manila';
+
+        $now = now($timezone);
+        $startOfWeek = $now->copy()->startOfWeek();
+        $endOfWeek = $now->copy()->endOfWeek();
+
+        $currentWeekDeadline = $this->getCurrentWeekDeadline($settings);
+        $deadlineHasPassed = $now->greaterThan($currentWeekDeadline);
+
+        $weeklyTeacherCompliance = User::where('role', 'teacher')
+            ->with(['lessons' => function ($query) use ($startOfWeek, $endOfWeek) {
+                $query->whereNotNull('submitted_at')
+                    ->whereBetween('submitted_at', [$startOfWeek, $endOfWeek])
+                    ->orderBy('submitted_at');
+            }])
+            ->get()
+            ->map(function ($teacher) use ($currentWeekDeadline, $deadlineHasPassed) {
+                $firstSubmissionThisWeek = $teacher->lessons->first();
+
+                if ($firstSubmissionThisWeek) {
+                    $submittedAt = $firstSubmissionThisWeek->submitted_at->timezone('Asia/Manila');
+
+                    if ($submittedAt->lessThanOrEqualTo($currentWeekDeadline)) {
+                        $status = 'On Time';
+                    } else {
+                        $status = 'Late';
+                    }
+                } else {
+                    $status = $deadlineHasPassed ? 'Missing' : 'Pending Submission';
+                }
+
+                return [
+                    'teacher_id' => $teacher->id,
+                    'status' => $status,
+                ];
+            });
+
+        $onTimeCount = $weeklyTeacherCompliance->where('status', 'On Time')->count();
+        $lateCount = $weeklyTeacherCompliance->where('status', 'Late')->count();
+        $missingCount = $weeklyTeacherCompliance->where('status', 'Missing')->count();
+        $pendingSubmissionCount = $weeklyTeacherCompliance->where('status', 'Pending Submission')->count();
+
+        $totalComplianceTeachers = $weeklyTeacherCompliance->count();
+
+        $weeklyComplianceRate = $totalComplianceTeachers > 0
+            ? round(($onTimeCount / $totalComplianceTeachers) * 100)
+            : 0;
 
         $now = now();
         $currentYear = $now->year;
@@ -933,7 +1033,16 @@ class SchoolHeadController extends Controller
             'departmentPerformance',
             'termData',
             'schoolYearLabel',
-            'settings'
+            'settings',
+            'weeklyTeacherCompliance',
+            'onTimeCount',
+            'lateCount',
+            'missingCount',
+            'pendingSubmissionCount',
+            'totalComplianceTeachers',
+            'weeklyComplianceRate',
+            'currentWeekDeadline',
+            'deadlineHasPassed'
         ));
     }
 
@@ -955,5 +1064,32 @@ class SchoolHeadController extends Controller
             'formattedSubmissionDeadlineTime' => $formattedSubmissionDeadlineTime,
             'weeklySubmissionDeadline' => $submissionDeadlineDay . ', ' . $formattedSubmissionDeadlineTime,
         ];
+    }
+
+    private function getCurrentWeekDeadline(array $settings): Carbon
+    {
+        $timezone = 'Asia/Manila';
+
+        $startOfWeek = now($timezone)->startOfWeek();
+
+        $dayMap = [
+            'Monday' => 0,
+            'Tuesday' => 1,
+            'Wednesday' => 2,
+            'Thursday' => 3,
+            'Friday' => 4,
+            'Saturday' => 5,
+            'Sunday' => 6,
+        ];
+
+        $deadlineDay = $settings['submissionDeadlineDay'] ?? 'Friday';
+        $deadlineTime = $settings['submissionDeadlineTime'] ?? '23:59';
+
+        [$hour, $minute] = explode(':', $deadlineTime);
+
+        return $startOfWeek
+            ->copy()
+            ->addDays($dayMap[$deadlineDay] ?? 4)
+            ->setTime((int) $hour, (int) $minute, 0);
     }
 }

@@ -23,6 +23,49 @@
         </p>
     </div>
 
+    {{-- Weekly Compliance Status --}}
+    @php
+        $statusColor = $weeklyComplianceColor ?? 'gray';
+
+        $statusClasses = match ($statusColor) {
+            'green' => 'bg-green-100 text-green-700 border-green-200',
+            'red' => 'bg-red-100 text-red-700 border-red-200',
+            'amber' => 'bg-amber-100 text-amber-700 border-amber-200',
+            default => 'bg-gray-100 text-gray-700 border-gray-200',
+        };
+    @endphp
+
+    <div class="bg-white rounded-lg p-6 shadow-md mb-8">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-xl text-gray-900 mb-2">
+                    Your Weekly Submission Status
+                </h2>
+
+                <p class="text-sm text-gray-600">
+                    Weekly deadline:
+                    <strong>{{ $settings['weeklySubmissionDeadline'] ?? 'Friday, 11:59 PM' }}</strong>
+                </p>
+
+                @if (!empty($firstSubmittedThisWeek))
+                    <p class="text-sm text-gray-500 mt-1">
+                        First submitted this week: {{ $firstSubmittedThisWeek }}
+                    </p>
+                @else
+                    <p class="text-sm text-gray-500 mt-1">
+                        No lesson submitted yet for the current week.
+                    </p>
+                @endif
+            </div>
+
+            <div class="text-right">
+                <span class="inline-flex px-4 py-2 rounded-full text-sm border {{ $statusClasses }}">
+                    {{ $weeklyComplianceStatus ?? 'Pending Submission' }}
+                </span>
+            </div>
+        </div>
+    </div>
+
     {{-- School Year and Submission Deadline --}}
     <div class="grid grid-cols-2 gap-6 mb-8">
         <div class="bg-white rounded-lg p-6 shadow-md border-l-4 border-blue-600">
@@ -33,7 +76,7 @@
                     </div>
 
                     <div class="text-2xl text-gray-900">
-                        {{ $schoolYear ?? '2025-2026' }}
+                        {{ $settings['schoolYear'] ?? '2025-2026' }}
                     </div>
                 </div>
 
@@ -51,7 +94,7 @@
                     </div>
 
                     <div class="text-2xl text-gray-900">
-                        {{ $weeklySubmissionDeadline ?? 'Friday, 11:59 PM' }}
+                        {{ $settings['weeklySubmissionDeadline'] ?? 'Friday, 11:59 PM' }}
                     </div>
 
                     <div class="text-xs text-green-600 mt-1">
@@ -120,7 +163,7 @@
             </div>
         </div>
 
-        <!-- Rejected -->
+      
         <div class="bg-white rounded-lg p-6 shadow-md hover:shadow-lg transition transform hover:-translate-y-1">
             <div class="flex justify-between mb-4">
                 <div class="p-3 rounded-lg bg-red-100">
@@ -155,7 +198,7 @@
                                 <span class="w-2 h-2 rounded-full bg-green-500"></span>
                             @elseif ($lesson->status === 'pending')
                                 <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-                            @elseif (in_array($lesson->status, ['rejected', 'returned']))
+                            @elseif ($lesson->status === 'returned')
                                 <span class="w-2 h-2 rounded-full bg-red-500"></span>
                             @else
                                 <span class="w-2 h-2 rounded-full bg-gray-400"></span>
@@ -209,12 +252,12 @@
 
                         <p class="text-sm text-blue-700">
                             Weekly deadline:
-                            <strong>{{ $weeklySubmissionDeadline ?? 'Friday, 11:59 PM' }}</strong>.
+                            <strong>{{ $settings['weeklySubmissionDeadline'] ?? 'Friday, 11:59 PM' }}</strong>.
                             Make sure to submit your lesson plan before the deadline.
                         </p>
                     </div>
                 </div>
-                
+
             </div>
 
             <!-- Stats -->

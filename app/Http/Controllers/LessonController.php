@@ -12,6 +12,8 @@ use App\Models\User;
 use App\Models\AppNotification;
 use App\Models\LessonTemplate;
 use Illuminate\Support\Facades\Storage;
+use App\Models\SystemSetting;
+use Carbon\Carbon;
 
 class LessonController extends Controller
 {
@@ -299,6 +301,17 @@ class LessonController extends Controller
     {
         $teacherId = Auth::id();
 
+        $schoolYear = SystemSetting::getValue('school_year', '2025-2026');
+
+        $submissionDeadlineDay = SystemSetting::getValue('submission_deadline_day', 'Friday');
+
+        $submissionDeadlineTime = SystemSetting::getValue('submission_deadline_time', '23:59');
+
+        $formattedSubmissionDeadlineTime = Carbon::createFromFormat('H:i', $submissionDeadlineTime)
+            ->format('h:i A');
+
+        $weeklySubmissionDeadline = $submissionDeadlineDay . ', ' . $formattedSubmissionDeadlineTime;
+
         $pendingCount = Lesson::where('teacher_id', $teacherId)
             ->where('status', 'pending')
             ->count();
@@ -372,6 +385,11 @@ class LessonController extends Controller
             'recentLessons',
             'draftsThisWeek',
             'averageReviewTime',
+            'schoolYear',
+            'weeklySubmissionDeadline',
+            'submissionDeadlineDay',
+            'submissionDeadlineTime',
+            'formattedSubmissionDeadlineTime',
         ));
     }
 

@@ -29,6 +29,28 @@
         </p>
     </div>
 
+    {{-- Weekly Submission Policy --}}
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-5 mb-8">
+        <div class="flex items-start space-x-3">
+            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="info" class="w-5 h-5 text-blue-600"></i>
+            </div>
+
+            <div>
+                <h2 class="text-base font-medium text-blue-900 mb-1">
+                    Weekly Submission Policy
+                </h2>
+
+                <p class="text-sm text-blue-700">
+                    Current School Year:
+                    <strong>{{ $settings['schoolYear'] ?? '2025-2026' }}</strong>.
+                    Teachers are expected to submit lesson plans every
+                    <strong>{{ $settings['weeklySubmissionDeadline'] ?? 'Friday, 11:59 PM' }}</strong>.
+                </p>
+            </div>
+        </div>
+    </div>
+
     {{-- Key Metrics --}}
     <div class="grid grid-cols-4 gap-6 mb-8">
 
@@ -37,7 +59,8 @@
                 <div class="text-sm text-gray-600">Total Submissions</div>
 
                 {{-- TrendingUp Icon --}}
-                <svg class="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <svg class="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                    stroke-width="2">
                     <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
                     <polyline points="17 6 23 6 23 12"></polyline>
                 </svg>

@@ -9,6 +9,8 @@ use App\Models\AppNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use App\Models\SystemSetting;
+use Carbon\Carbon;
 
 class SchoolHeadController extends Controller
 {
@@ -16,6 +18,8 @@ class SchoolHeadController extends Controller
     public function dashboard()
     {
         abort_unless(Auth::user()->role === 'school_head', 403);
+
+        $settings = $this->getSystemSettings();
 
         $now = now();
         $currentYear = $now->year;
@@ -149,10 +153,11 @@ class SchoolHeadController extends Controller
             'totalTeachers',
             'approvalQueue',
             'monthlyData',
-            'teachingLevelData'
+            'teachingLevelData',
+            'settings',
         ));
     }
-    
+
     public function teachers()
     {
         abort_unless(Auth::user()->role === 'school_head', 403);
@@ -307,6 +312,8 @@ class SchoolHeadController extends Controller
     public function teacherMonitoring()
     {
         abort_unless(Auth::user()->role === 'school_head', 403);
+
+        $settings = $this->getSystemSettings();
 
         $startOfWeek = now()->startOfWeek();
         $endOfWeek = now()->endOfWeek();
@@ -505,7 +512,8 @@ class SchoolHeadController extends Controller
             'subjectDistribution',
             'topPerformer',
             'mostActive',
-            'needsAttention'
+            'needsAttention',
+            'settings'
         ));
     }
 
@@ -701,6 +709,7 @@ class SchoolHeadController extends Controller
     {
         abort_unless(Auth::user()->role === 'school_head', 403);
 
+        $settings = $this->getSystemSettings();
 
         $now = now();
         $currentYear = $now->year;
@@ -923,8 +932,28 @@ class SchoolHeadController extends Controller
             'statusDistribution',
             'departmentPerformance',
             'termData',
-            'schoolYearLabel'
+            'schoolYearLabel',
+            'settings'
         ));
     }
 
+    private function getSystemSettings(): array
+    {
+        $schoolYear = SystemSetting::getValue('school_year', '2025-2026');
+
+        $submissionDeadlineDay = SystemSetting::getValue('submission_deadline_day', 'Friday');
+
+        $submissionDeadlineTime = SystemSetting::getValue('submission_deadline_time', '23:59');
+
+        $formattedSubmissionDeadlineTime = Carbon::createFromFormat('H:i', $submissionDeadlineTime)
+            ->format('h:i A');
+
+        return [
+            'schoolYear' => $schoolYear,
+            'submissionDeadlineDay' => $submissionDeadlineDay,
+            'submissionDeadlineTime' => $submissionDeadlineTime,
+            'formattedSubmissionDeadlineTime' => $formattedSubmissionDeadlineTime,
+            'weeklySubmissionDeadline' => $submissionDeadlineDay . ', ' . $formattedSubmissionDeadlineTime,
+        ];
+    }
 }

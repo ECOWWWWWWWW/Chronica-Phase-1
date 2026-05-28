@@ -30,6 +30,34 @@
                     </div>
                 </div>
 
+                {{-- School Year and Deadline Policy --}}
+                <div class="bg-white rounded-lg p-6 shadow-md mb-8">
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <div class="text-sm text-gray-600 mb-1">
+                                Current School Year
+                            </div>
+
+                            <div class="text-2xl text-gray-900">
+                                {{ $settings['schoolYear'] ?? '2025-2026' }}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="text-sm text-gray-600 mb-1">
+                                Weekly Submission Deadline
+                            </div>
+
+                            <div class="text-2xl text-gray-900">
+                                {{ $settings['weeklySubmissionDeadline'] ?? 'Friday, 11:59 PM' }}
+                            </div>
+
+                            <div class="text-xs text-gray-500 mt-1">
+                                This will be used later for on-time, late, and missing submission analytics.
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 {{-- Summary Cards --}}
                 <div class="grid grid-cols-4 gap-6 mb-8">

@@ -11,6 +11,49 @@
         </p>
     </div>
 
+    {{-- School Year and Weekly Deadline --}}
+    <div class="grid grid-cols-2 gap-6 mb-8">
+        <div class="bg-white rounded-lg p-6 shadow-md border-l-4 border-blue-600">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-sm text-gray-600 mb-1">
+                        Current School Year
+                    </div>
+
+                    <div class="text-2xl text-gray-900">
+                        {{ $settings['schoolYear'] ?? '2025-2026' }}
+                    </div>
+                </div>
+
+                <div class="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center">
+                    <i data-lucide="calendar-days" class="w-6 h-6 text-blue-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg p-6 shadow-md border-l-4 border-green-600">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-sm text-gray-600 mb-1">
+                        Weekly Submission Deadline
+                    </div>
+
+                    <div class="text-2xl text-gray-900">
+                        {{ $settings['weeklySubmissionDeadline'] ?? 'Friday, 11:59 PM' }}
+                    </div>
+
+                    <div class="text-xs text-green-600 mt-1">
+                        Teacher lesson plans should be submitted before this deadline.
+                    </div>
+                </div>
+
+                <div class="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
+                    <i data-lucide="calendar-clock" class="w-6 h-6 text-green-600"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- Overview Cards --}}
     <div class="grid grid-cols-4 gap-6 mb-8">
 
@@ -273,6 +316,10 @@
                     }
                 }
             });
+        }
+
+        if (window.lucide) {
+            lucide.createIcons();
         }
     </script>
 @endsection

@@ -3,16 +3,67 @@
 @section('content')
     <!-- Welcome Section -->
     <div class="mb-8">
+        @php
+            $gender = strtolower(auth()->user()->gender ?? '');
+            $firstName = auth()->user()->fname ?? 'Teacher';
+        @endphp
+
         <h1 class="text-3xl text-gray-900 mb-2">
-            @if (auth()->user()->gender === 'male')
-                Good morning, Mr. {{ auth()->user()->fname }}
-            @elseif (auth()->user()->gender === 'female')
-                Good morning, Ma'am {{ auth()->user()->fname }}
+            @if ($gender === 'male')
+                Good morning, Mr. {{ $firstName }}
+            @elseif ($gender === 'female')
+                Good morning, Ma'am {{ $firstName }}
+            @else
+                Good morning, {{ $firstName }}
             @endif
         </h1>
+
         <p class="text-gray-600">
             Here's your lesson planning overview for today.
         </p>
+    </div>
+
+    {{-- School Year and Submission Deadline --}}
+    <div class="grid grid-cols-2 gap-6 mb-8">
+        <div class="bg-white rounded-lg p-6 shadow-md border-l-4 border-blue-600">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-sm text-gray-600 mb-1">
+                        Current School Year
+                    </div>
+
+                    <div class="text-2xl text-gray-900">
+                        {{ $schoolYear ?? '2025-2026' }}
+                    </div>
+                </div>
+
+                <div class="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center">
+                    <i data-lucide="calendar-days" class="w-6 h-6 text-blue-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg p-6 shadow-md border-l-4 border-green-600">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-sm text-gray-600 mb-1">
+                        Weekly Submission Deadline
+                    </div>
+
+                    <div class="text-2xl text-gray-900">
+                        {{ $weeklySubmissionDeadline ?? 'Friday, 11:59 PM' }}
+                    </div>
+
+                    <div class="text-xs text-green-600 mt-1">
+                        Submit lesson plans before the weekly deadline.
+                    </div>
+                </div>
+
+                <div class="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
+                    <i data-lucide="calendar-clock" class="w-6 h-6 text-green-600"></i>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Status Cards -->
@@ -151,6 +202,19 @@
                         <span>Create New Lesson</span>
                     </button>
                 </form>
+
+                <div class="mt-4 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div class="flex items-start space-x-3">
+                        <i data-lucide="info" class="w-5 h-5 text-blue-600 mt-0.5"></i>
+
+                        <p class="text-sm text-blue-700">
+                            Weekly deadline:
+                            <strong>{{ $weeklySubmissionDeadline ?? 'Friday, 11:59 PM' }}</strong>.
+                            Make sure to submit your lesson plan before the deadline.
+                        </p>
+                    </div>
+                </div>
+                
             </div>
 
             <!-- Stats -->

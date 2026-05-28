@@ -13,17 +13,53 @@ class AdminController extends Controller
 
     public function index()
     {
-        $users = User::paginate(10);
-        return view('admin.index', compact('users'));
+        $totalUsers = User::count();
+
+        $teacherCount = User::where('role', 'teacher')->count();
+
+        $schoolHeadCount = User::where('role', 'school_head')->count();
+
+        $adminCount = User::where('role', 'admin')->count();
+
+        $recentUsers = User::latest()
+            ->take(5)
+            ->get();
+
+        return view('admin.index', compact(
+            'totalUsers',
+            'teacherCount',
+            'schoolHeadCount',
+            'adminCount',
+            'recentUsers'
+        ));
     }
     public function head()
     {
         return view('head.index');
     }
 
-    public function users()
+    public function users(Request $request)
     {
-        $users = User::paginate(10);
+        $query = User::withCount('lessons');
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+
+            $query->where(function ($q) use ($search) {
+                $q->where('fname', 'like', "%{$search}%")
+                    ->orWhere('lname', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('role') && $request->role !== 'all') {
+            $query->where('role', $request->role);
+        }
+
+        $users = $query->latest()
+            ->paginate(10)
+            ->withQueryString();
+
         return view('admin.user_management', compact('users'));
     }
 
@@ -93,7 +129,7 @@ class AdminController extends Controller
         $request->validate([
             'name' => 'required|string|max:100',
             'email' => 'required|email|unique:users,email,' . $user->id,
-            'role' => 'required|in:user,admin,schoolhead',
+            'role' => 'required|in:user,admin,school_head',
             'password' => 'nullable|min:6|confirmed',
         ]);
 

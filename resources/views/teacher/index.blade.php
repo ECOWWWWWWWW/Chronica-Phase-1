@@ -1,197 +1,188 @@
 @extends('layouts.app')
 
 @section('content')
-    <!-- Main Content -->
-    <div class="fixed left-64 right-0 top-16 bottom-0 overflow-y-auto" style="background-color: #F5F5F5">
+    <!-- Welcome Section -->
+    <div class="mb-8">
+        <h1 class="text-3xl text-gray-900 mb-2">
+            @if (auth()->user()->gender === 'male')
+                Good morning, Mr. {{ auth()->user()->fname }}
+            @elseif (auth()->user()->gender === 'female')
+                Good morning, Ma'am {{ auth()->user()->fname }}
+            @endif
+        </h1>
+        <p class="text-gray-600">
+            Here's your lesson planning overview for today.
+        </p>
+    </div>
 
-        <!-- Dashboard Content -->
-        <main class="p-8">
+    <!-- Status Cards -->
+    <div class="grid grid-cols-4 gap-6 mb-8">
 
-            <!-- Welcome Section -->
-            <div class="mb-8">
-                <h1 class="text-3xl text-gray-900 mb-2">
-                    @if (auth()->user()->gender === 'male')
-                        Good morning, Mr. {{ auth()->user()->fname }}
-                    @elseif (auth()->user()->gender === 'female')
-                        Good morning, Ma'am {{ auth()->user()->fname }}
-                    @endif
-                </h1>
-                <p class="text-gray-600">
-                    Here's your lesson planning overview for today.
-                </p>
+        <!-- Pending -->
+        <div class="bg-white rounded-lg p-6 shadow-md hover:shadow-lg transition transform hover:-translate-y-1">
+            <div class="flex justify-between mb-4">
+                <div class="p-3 rounded-lg bg-amber-100">
+                    <i data-lucide="file-clock" class="w-6 h-6 text-amber-500"></i>
+                </div>
+                <div class="text-right">
+                    <div class="text-3xl text-gray-900">{{ $pendingCount }}</div>
+                    <div class="text-sm text-gray-600">Pending</div>
+                </div>
             </div>
-
-            <!-- Status Cards -->
-            <div class="grid grid-cols-4 gap-6 mb-8">
-
-                <!-- Pending -->
-                <div class="bg-white rounded-lg p-6 shadow-md hover:shadow-lg transition transform hover:-translate-y-1">
-                    <div class="flex justify-between mb-4">
-                        <div class="p-3 rounded-lg bg-amber-100">
-                            <i data-lucide="file-clock" class="w-6 h-6 text-amber-500"></i>
-                        </div>
-                        <div class="text-right">
-                            <div class="text-3xl text-gray-900">{{ $pendingCount }}</div>
-                            <div class="text-sm text-gray-600">Pending</div>
-                        </div>
-                    </div>
-                    <div class="text-xs text-amber-500 flex items-center">
-                        <i data-lucide="trending-up" class="w-3 h-3 mr-1"></i>
-                        +{{ $submittedThisWeek }} this week
-                    </div>
-                </div>
-
-                <!-- Submitted -->
-                <div class="bg-white rounded-lg p-6 shadow-md hover:shadow-lg transition transform hover:-translate-y-1">
-                    <div class="flex justify-between mb-4">
-                        <div class="p-3 rounded-lg bg-blue-100">
-                            <i data-lucide="file-check" class="w-6 h-6 text-blue-600"></i>
-                        </div>
-                        <div class="text-right">
-                            <div class="text-3xl text-gray-900">{{ $draftCount }}</div>
-                            <div class="text-sm text-gray-600">Drafts</div>
-                        </div>
-                    </div>
-                    <div class="text-xs text-blue-600 flex items-center">
-                        <i data-lucide="trending-up" class="w-3 h-3 mr-1"></i>
-                        +{{ $draftsThisWeek }} this week
-                    </div>
-                </div>
-
-                <!-- Approved -->
-                <div class="bg-white rounded-lg p-6 shadow-md hover:shadow-lg transition transform hover:-translate-y-1">
-                    <div class="flex justify-between mb-4">
-                        <div class="p-3 rounded-lg bg-green-100">
-                            <i data-lucide="check-circle-2" class="w-6 h-6 text-green-600"></i>
-                        </div>
-                        <div class="text-right">
-                            <div class="text-3xl text-gray-900">{{ $approvedCount }}</div>
-                            <div class="text-sm text-gray-600">Approved</div>
-                        </div>
-                    </div>
-                    <div class="text-xs text-green-600 flex items-center">
-                        <i data-lucide="trending-up" class="w-3 h-3 mr-1"></i>
-                        +{{ $approvedThisWeek }} this week
-                    </div>
-                </div>
-
-                <!-- Rejected -->
-                <div class="bg-white rounded-lg p-6 shadow-md hover:shadow-lg transition transform hover:-translate-y-1">
-                    <div class="flex justify-between mb-4">
-                        <div class="p-3 rounded-lg bg-red-100">
-                            <i data-lucide="file-x" class="w-6 h-6 text-red-600"></i>
-                        </div>
-                        <div class="text-right">
-                            <div class="text-3xl text-gray-900">{{ $revisionCount }}</div>
-                            <div class="text-sm text-gray-600">Revision Needed</div>
-                        </div>
-                    </div>
-                    <div class="text-xs text-red-600">
-                        Review required
-                    </div>
-                </div>
-
+            <div class="text-xs text-amber-500 flex items-center">
+                <i data-lucide="trending-up" class="w-3 h-3 mr-1"></i>
+                +{{ $submittedThisWeek }} this week
             </div>
+        </div>
 
-            <!-- Two Column Layout -->
-            <div class="grid grid-cols-3 gap-8">
+        <!-- Submitted -->
+        <div class="bg-white rounded-lg p-6 shadow-md hover:shadow-lg transition transform hover:-translate-y-1">
+            <div class="flex justify-between mb-4">
+                <div class="p-3 rounded-lg bg-blue-100">
+                    <i data-lucide="file-check" class="w-6 h-6 text-blue-600"></i>
+                </div>
+                <div class="text-right">
+                    <div class="text-3xl text-gray-900">{{ $draftCount }}</div>
+                    <div class="text-sm text-gray-600">Drafts</div>
+                </div>
+            </div>
+            <div class="text-xs text-blue-600 flex items-center">
+                <i data-lucide="trending-up" class="w-3 h-3 mr-1"></i>
+                +{{ $draftsThisWeek }} this week
+            </div>
+        </div>
 
-                <!-- Recent Activity -->
-                <div class="col-span-2 bg-white rounded-lg p-6 shadow-md">
-                    <h2 class="text-xl text-gray-900 mb-4">Recent Activity</h2>
+        <!-- Approved -->
+        <div class="bg-white rounded-lg p-6 shadow-md hover:shadow-lg transition transform hover:-translate-y-1">
+            <div class="flex justify-between mb-4">
+                <div class="p-3 rounded-lg bg-green-100">
+                    <i data-lucide="check-circle-2" class="w-6 h-6 text-green-600"></i>
+                </div>
+                <div class="text-right">
+                    <div class="text-3xl text-gray-900">{{ $approvedCount }}</div>
+                    <div class="text-sm text-gray-600">Approved</div>
+                </div>
+            </div>
+            <div class="text-xs text-green-600 flex items-center">
+                <i data-lucide="trending-up" class="w-3 h-3 mr-1"></i>
+                +{{ $approvedThisWeek }} this week
+            </div>
+        </div>
 
-                    <div class="space-y-4">
-                        @forelse ($recentLessons as $lesson)
-                            <a href="{{ route('lesson.edit', $lesson) }}"
-                                onclick="return confirm('Open this lesson in the document editor?')"
-                                class="flex justify-between p-4 border rounded-lg hover:bg-blue-50 transition cursor-pointer">
-                                <div class="flex items-center space-x-4">
-                                    @if ($lesson->status === 'approved')
-                                        <span class="w-2 h-2 rounded-full bg-green-500"></span>
-                                    @elseif ($lesson->status === 'pending')
-                                        <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-                                    @elseif (in_array($lesson->status, ['rejected', 'returned']))
-                                        <span class="w-2 h-2 rounded-full bg-red-500"></span>
-                                    @else
-                                        <span class="w-2 h-2 rounded-full bg-gray-400"></span>
-                                    @endif
+        <!-- Rejected -->
+        <div class="bg-white rounded-lg p-6 shadow-md hover:shadow-lg transition transform hover:-translate-y-1">
+            <div class="flex justify-between mb-4">
+                <div class="p-3 rounded-lg bg-red-100">
+                    <i data-lucide="file-x" class="w-6 h-6 text-red-600"></i>
+                </div>
+                <div class="text-right">
+                    <div class="text-3xl text-gray-900">{{ $revisionCount }}</div>
+                    <div class="text-sm text-gray-600">Revision Needed</div>
+                </div>
+            </div>
+            <div class="text-xs text-red-600">
+                Review required
+            </div>
+        </div>
 
-                                    <div>
-                                        <div class="text-sm text-gray-900">
-                                            {{ $lesson->title ?? 'Untitled Lesson Plan' }}
-                                        </div>
+    </div>
 
-                                        <div class="text-sm text-gray-600">
-                                            {{ $lesson->subject ?? 'No subject' }}
-                                            •
-                                            {{ $lesson->grade_level ?? 'No grade level' }}
-                                        </div>
-                                    </div>
+    <!-- Two Column Layout -->
+    <div class="grid grid-cols-3 gap-8">
+
+        <!-- Recent Activity -->
+        <div class="col-span-2 bg-white rounded-lg p-6 shadow-md">
+            <h2 class="text-xl text-gray-900 mb-4">Recent Activity</h2>
+
+            <div class="space-y-4">
+                @forelse ($recentLessons as $lesson)
+                    <a href="{{ route('lesson.edit', $lesson) }}"
+                        onclick="return confirm('Open this lesson in the document editor?')"
+                        class="flex justify-between p-4 border rounded-lg hover:bg-blue-50 transition cursor-pointer">
+                        <div class="flex items-center space-x-4">
+                            @if ($lesson->status === 'approved')
+                                <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                            @elseif ($lesson->status === 'pending')
+                                <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                            @elseif (in_array($lesson->status, ['rejected', 'returned']))
+                                <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                            @else
+                                <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+                            @endif
+
+                            <div>
+                                <div class="text-sm text-gray-900">
+                                    {{ $lesson->title ?? 'Untitled Lesson Plan' }}
                                 </div>
 
-                                <div class="text-sm text-gray-500">
-                                    {{ $lesson->updated_at?->timezone('Asia/Manila')->format('M d, Y') }}
+                                <div class="text-sm text-gray-600">
+                                    {{ $lesson->subject ?? 'No subject' }}
+                                    •
+                                    {{ $lesson->grade_level ?? 'No grade level' }}
                                 </div>
-                            </a>
-                        @empty
-                            <div class="p-4 border rounded-lg text-sm text-gray-500">
-                                No recent lesson activity yet.
-                            </div>
-                        @endforelse
-                    </div>
-                </div>
-
-                <!-- Right Side -->
-                <div class="space-y-6">
-
-                    <!-- Quick Actions -->
-                    <div class="bg-white rounded-lg p-6 shadow-md">
-                        <h3 class="text-lg text-gray-900 mb-4">Quick Actions</h3>
-
-                        <form method="POST" action="{{ route('lesson.create-from-template') }}">
-                            @csrf
-
-                            <button type="submit" onclick="return confirm('Create a new Lesson?')"
-                                class="w-full flex items-center justify-center space-x-2 py-3 rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition">
-                                <i data-lucide="plus" class="w-5 h-5"></i>
-                                <span>Create New Lesson</span>
-                            </button>
-                        </form>
-                    </div>
-
-                    <!-- Stats -->
-                    <div class="bg-white rounded-lg p-6 shadow-md">
-                        <h3 class="text-lg text-gray-900 mb-4">This Month</h3>
-
-                        <div class="space-y-3">
-                            <div class="flex justify-between">
-                                <span class="text-sm text-gray-600">Lessons Created</span>
-                                <span class="text-gray-900">{{ $createdThisMonth }}</span>
-                            </div>
-
-                            <div class="flex justify-between">
-                                <span class="text-sm text-gray-600">Approval Rate</span>
-                                <span class="text-green-600">{{ $approvalRate }}%</span>
-                            </div>
-
-                            <div class="flex justify-between">
-                                <span class="text-sm text-gray-600">Avg. Review Time</span>
-                                <span class="text-gray-900">
-                                    @if ($averageReviewTime > 0)
-                                        {{ $averageReviewTime }} hrs
-                                    @else
-                                        N/A
-                                    @endif
-                                </span>
                             </div>
                         </div>
+
+                        <div class="text-sm text-gray-500">
+                            {{ $lesson->updated_at?->timezone('Asia/Manila')->format('M d, Y') }}
+                        </div>
+                    </a>
+                @empty
+                    <div class="p-4 border rounded-lg text-sm text-gray-500">
+                        No recent lesson activity yet.
                     </div>
+                @endforelse
+            </div>
+        </div>
 
-                </div>
+        <!-- Right Side -->
+        <div class="space-y-6">
 
+            <!-- Quick Actions -->
+            <div class="bg-white rounded-lg p-6 shadow-md">
+                <h3 class="text-lg text-gray-900 mb-4">Quick Actions</h3>
+
+                <form method="POST" action="{{ route('lesson.create-from-template') }}">
+                    @csrf
+
+                    <button type="submit" onclick="return confirm('Create a new Lesson?')"
+                        class="w-full flex items-center justify-center space-x-2 py-3 rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition">
+                        <i data-lucide="plus" class="w-5 h-5"></i>
+                        <span>Create New Lesson</span>
+                    </button>
+                </form>
             </div>
 
-        </main>
+            <!-- Stats -->
+            <div class="bg-white rounded-lg p-6 shadow-md">
+                <h3 class="text-lg text-gray-900 mb-4">This Month</h3>
+
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">Lessons Created</span>
+                        <span class="text-gray-900">{{ $createdThisMonth }}</span>
+                    </div>
+
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">Approval Rate</span>
+                        <span class="text-green-600">{{ $approvalRate }}%</span>
+                    </div>
+
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">Avg. Review Time</span>
+                        <span class="text-gray-900">
+                            @if ($averageReviewTime > 0)
+                                {{ $averageReviewTime }} hrs
+                            @else
+                                N/A
+                            @endif
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
     </div>
 
     <!-- ✅ Lucide Icons -->

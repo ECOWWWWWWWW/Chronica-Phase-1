@@ -1,212 +1,191 @@
 @extends('layouts.app')
 
-@section('title', 'Settings')
-
-@section('styles')
-<style>
-    body { background: #F3F4F6; }
-
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    .tab-btn.active {
-        background-color: #EFF6FF;
-        border-left: 4px solid #2563EB;
-    }
-
-    .tab-btn.active span,
-    .tab-btn.active svg {
-        color: #2563EB !important;
-    }
-
-    .tab-btn:not(.active):hover {
-        background-color: #F9FAFB;
-    }
-</style>
-@endsection
-
 @section('content')
-
-<div class="flex h-screen">
-
-
-        <main class="flex-1 overflow-y-auto p-8">
-
-            <div class="mb-8">
-                <h1 class="text-3xl mb-2" style="color:#111827;">Settings</h1>
-                <p class="text-gray-600">Manage your account and school preferences</p>
-            </div>
-
-            <div class="grid grid-cols-4 gap-8">
-
-                {{-- Tabs --}}
-                <div class="col-span-1">
-                    <div class="bg-white rounded-lg shadow-md overflow-hidden">
-
-                        <button class="tab-btn active w-full flex items-center space-x-3 px-6 py-4"
-                                onclick="switchTab('profile')" id="btn-profile">
-                            👤 <span>Profile</span>
-                        </button>
-
-                        <button class="tab-btn w-full flex items-center space-x-3 px-6 py-4"
-                                onclick="switchTab('notifications')" id="btn-notifications">
-                            🔔 <span>Notifications</span>
-                        </button>
-
-                        <button class="tab-btn w-full flex items-center space-x-3 px-6 py-4"
-                                onclick="switchTab('approval')" id="btn-approval">
-                            📄 <span>Approval Rules</span>
-                        </button>
-
-                        <button class="tab-btn w-full flex items-center space-x-3 px-6 py-4"
-                                onclick="switchTab('security')" id="btn-security">
-                            🔒 <span>Security</span>
-                        </button>
-
-                    </div>
-                </div>
-
-                {{-- CONTENT --}}
-                <div class="col-span-3">
-
-                    {{-- PROFILE --}}
-                    <div id="panel-profile" class="tab-panel active">
-                        <div class="bg-white p-8 rounded-lg shadow-md">
-
-                            <h2 class="text-xl mb-6">Profile Information</h2>
-
-                            <div class="flex items-center space-x-6 mb-8">
-                                <div class="w-24 h-24 rounded-full flex items-center justify-center text-white text-xl"
-                                     style="background:#1E3A8A;">
-                                    DR
-                                </div>
-                            </div>
-
-                            <form method="POST" action="#">
-                                @csrf
-
-                                <div class="grid grid-cols-2 gap-6">
-                                    <input class="border p-2 rounded" placeholder="First Name">
-                                    <input class="border p-2 rounded" placeholder="Last Name">
-                                </div>
-
-                                <input class="border p-2 rounded w-full mt-4" placeholder="Email">
-
-                                <div class="mt-6 flex justify-end">
-                                    <button class="px-6 py-3 text-white rounded"
-                                            style="background:#2563EB;">
-                                        Save Changes
-                                    </button>
-                                </div>
-                            </form>
-
-                        </div>
-                    </div>
-
-                    {{-- NOTIFICATIONS --}}
-                    <div id="panel-notifications" class="tab-panel">
-                        <div class="bg-white p-8 rounded-lg shadow-md">
-
-                            <h2 class="text-xl mb-6">Notification Preferences</h2>
-
-                            <form method="POST">
-                                @csrf
-
-                                <div class="space-y-4">
-
-                                    <label class="flex justify-between border p-4 rounded">
-                                        <span>New Lesson Submissions</span>
-                                        <input type="checkbox" checked>
-                                    </label>
-
-                                    <label class="flex justify-between border p-4 rounded">
-                                        <span>Urgent Reviews</span>
-                                        <input type="checkbox" checked>
-                                    </label>
-
-                                    <label class="flex justify-between border p-4 rounded">
-                                        <span>Weekly Reports</span>
-                                        <input type="checkbox" checked>
-                                    </label>
-
-                                </div>
-
-                                <div class="mt-6 flex justify-end">
-                                    <button class="px-6 py-3 text-white rounded"
-                                            style="background:#2563EB;">
-                                        Save Preferences
-                                    </button>
-                                </div>
-
-                            </form>
-
-                        </div>
-                    </div>
-
-                    {{-- APPROVAL --}}
-                    <div id="panel-approval" class="tab-panel">
-                        <div class="bg-white p-8 rounded-lg shadow-md">
-                            <h2 class="text-xl mb-6">Approval Rules</h2>
-
-                            <div class="space-y-4">
-                                <select class="w-full border p-2 rounded">
-                                    <option>2 days or more</option>
-                                </select>
-
-                                <select class="w-full border p-2 rounded">
-                                    <option>24 hours</option>
-                                </select>
-                            </div>
-
-                            <div class="mt-6 flex justify-end">
-                                <button class="px-6 py-3 text-white rounded"
-                                        style="background:#2563EB;">
-                                    Save Rules
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- SECURITY --}}
-                    <div id="panel-security" class="tab-panel">
-                        <div class="bg-white p-8 rounded-lg shadow-md">
-
-                            <h2 class="text-xl mb-6">Security Settings</h2>
-
-                            <input class="border p-2 rounded w-full mb-4" placeholder="Current Password">
-                            <input class="border p-2 rounded w-full mb-4" placeholder="New Password">
-                            <input class="border p-2 rounded w-full mb-4" placeholder="Confirm Password">
-
-                            <div class="flex justify-end">
-                                <button class="px-6 py-3 text-white rounded"
-                                        style="background:#2563EB;">
-                                    Update Password
-                                </button>
-                            </div>
-
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-
-        </main>
+    {{-- Page Header --}}
+    <div class="mb-8">
+        <h1 class="text-3xl text-gray-900 mb-2">
+            Settings
+        </h1>
+        <p class="text-gray-600">
+            View your account information and update your password.
+        </p>
     </div>
-</div>
 
-{{-- TAB SWITCH JS --}}
-<script>
-    const tabs = ['profile', 'notifications', 'approval', 'security'];
+    {{-- SUCCESS / ERROR MESSAGES --}}
+    @if (session('success'))
+        <div class="mb-4 rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700">
+            {{ session('success') }}
+        </div>
+    @endif
 
-    function switchTab(tab) {
-        tabs.forEach(t => {
-            document.getElementById('panel-' + t).classList.remove('active');
-            document.getElementById('btn-' + t).classList.remove('active');
-        });
+    @if ($errors->any())
+        <div class="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+            <ul class="list-disc list-inside">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
-        document.getElementById('panel-' + tab).classList.add('active');
-        document.getElementById('btn-' + tab).classList.add('active');
-    }
-</script>
+    @php
+        $user = auth()->user();
 
+        $initials = collect([$user->fname ?? '', $user->lname ?? ''])
+            ->filter()
+            ->map(fn($name) => strtoupper(substr($name, 0, 1)))
+            ->join('');
+
+        $roleLabel = match ($user->role) {
+            'school_head' => 'School Head',
+            'teacher' => 'Teacher',
+            'admin' => 'Administrator',
+            default => ucfirst($user->role ?? 'User'),
+        };
+    @endphp
+
+    <div class="max-w-4xl mx-auto grid grid-cols-1 gap-8 pb-8">
+
+        {{-- LEFT PROFILE SUMMARY --}}
+        <div class="col-span-1">
+            <div class="bg-white rounded-lg p-6 shadow-md">
+                <div class="flex flex-col items-center text-center">
+                    <div
+                        class="w-24 h-24 rounded-full bg-blue-900 text-white flex items-center justify-center text-2xl mb-4">
+                        {{ $initials ?: 'SH' }}
+                    </div>
+
+                    <h2 class="text-xl text-gray-900">
+                        {{ trim(($user->fname ?? '') . ' ' . ($user->lname ?? '')) ?: 'School Head' }}
+                    </h2>
+
+                    <p class="text-sm text-gray-500 mt-1">
+                        {{ $user->email }}
+                    </p>
+
+                    <div class="mt-4">
+                        <span class="px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-700">
+                            {{ $roleLabel }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- RIGHT CONTENT --}}
+        <div class="col-span-2 space-y-8">
+
+            {{-- PROFILE INFORMATION --}}
+            <div class="bg-white rounded-lg p-8 shadow-md">
+                <div class="mb-6">
+                    <h2 class="text-xl text-gray-900">
+                        Profile Information
+                    </h2>
+                    <p class="text-sm text-gray-600 mt-1">
+                        These details are managed by the administrator.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-2">
+                            First Name
+                        </label>
+                        <input type="text" value="{{ $user->fname }}"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" readonly>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-2">
+                            Last Name
+                        </label>
+                        <input type="text" value="{{ $user->lname }}"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" readonly>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-2">
+                            Email Address
+                        </label>
+                        <input type="email" value="{{ $user->email }}"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" readonly>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-2">
+                            Gender
+                        </label>
+                        <input type="text" value="{{ $user->gender ?? 'Not set' }}"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" readonly>
+                    </div>
+
+                    <div class="col-span-2">
+                        <label class="block text-sm text-gray-600 mb-2">
+                            Role
+                        </label>
+                        <input type="text" value="{{ $roleLabel }}"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-700" readonly>
+                    </div>
+                </div>
+            </div>
+
+            {{-- SECURITY SETTINGS --}}
+            <div class="bg-white rounded-lg p-8 shadow-md">
+                <div class="mb-6">
+                    <h2 class="text-xl text-gray-900">
+                        Security Settings
+                    </h2>
+                    <p class="text-sm text-gray-600 mt-1">
+                        Change your account password securely.
+                    </p>
+                </div>
+
+                <form method="POST" action="{{ route('school-head.settings.password') }}">
+                    @csrf
+                    @method('PATCH')
+
+                    <div class="space-y-5">
+                        <div>
+                            <label class="block text-sm text-gray-700 mb-2">
+                                Current Password
+                            </label>
+                            <input type="password" name="current_password"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                required>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm text-gray-700 mb-2">
+                                New Password
+                            </label>
+                            <input type="password" name="password"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                required>
+
+                            <p class="text-xs text-gray-500 mt-1">
+                                Use at least 8 characters with letters and numbers.
+                            </p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm text-gray-700 mb-2">
+                                Confirm New Password
+                            </label>
+                            <input type="password" name="password_confirmation"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                required>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 flex justify-end">
+                        <button type="submit"
+                            class="px-6 py-3 rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition">
+                            Update Password
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </div>
 @endsection

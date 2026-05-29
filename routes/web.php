@@ -79,6 +79,9 @@ Route::middleware(['auth', 'teacher'])->group(function () {
     Route::get('/settings', [LessonController::class, 'settings'])
         ->name('settings');
 
+    Route::patch('/settings/password', [LessonController::class, 'updateTeacherPassword'])
+        ->name('teacher.settings.password');
+
     Route::get('/profile', [ProfileController::class, 'edit'])
         ->name('profile.edit');
 
@@ -139,7 +142,6 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::patch('/admin/users/{user}', [AdminController::class, 'updateUser'])
         ->name('admin.users.update');
-
 });
 
 
@@ -153,9 +155,12 @@ Route::middleware(['auth', 'school_head'])->group(function () {
 
     Route::get('/school-head/teacher-monitoring', [SchoolHeadController::class, 'teacherMonitoring'])
         ->name('school-head.monitoring');
+        
+    Route::get('/school-head/settings', [SchoolHeadController::class, 'settings'])
+        ->name('school-head.settings');
 
-    Route::get('/school-head/settings', [ProfileController::class, 'headSettings'])
-        ->name('head.settings');
+    Route::patch('/school-head/settings/password', [SchoolHeadController::class, 'updatePassword'])
+        ->name('school-head.settings.password');
 
     Route::get('/school-head/queue', [SchoolHeadController::class, 'approvalQueue'])
         ->name('head.approve');

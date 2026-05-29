@@ -275,6 +275,36 @@ class SchoolHeadController extends Controller
         ));
     }
 
+    public function settings()
+    {
+        abort_unless(Auth::user()->role === 'school_head', 403);
+
+        return view('head.settings');
+    }
+
+    public function updatePassword(Request $request)
+    {
+        abort_unless(Auth::user()->role === 'school_head', 403);
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => [
+                'required',
+                'confirmed',
+                'different:current_password',
+                Password::min(8)->letters()->numbers(),
+            ],
+        ]);
+
+        $request->user()->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        return redirect()
+            ->route('school-head.settings')
+            ->with('success', 'Password updated successfully.');
+    }
+
     public function store(Request $request)
     {
         abort_unless(Auth::user()->role === 'school_head', 403);

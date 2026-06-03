@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\LessonController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\SchoolHeadController;
@@ -82,14 +81,6 @@ Route::middleware(['auth', 'teacher'])->group(function () {
     Route::patch('/settings/password', [LessonController::class, 'updateTeacherPassword'])
         ->name('teacher.settings.password');
 
-    Route::get('/profile', [ProfileController::class, 'edit'])
-        ->name('profile.edit');
-
-    Route::patch('/profile', [ProfileController::class, 'update'])
-        ->name('profile.update');
-
-    Route::delete('/profile', [ProfileController::class, 'destroy'])
-        ->name('profile.destroy');
 });
 
 
@@ -97,15 +88,6 @@ Route::middleware(['auth', 'teacher'])->group(function () {
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/dashboard', [AdminController::class, 'index'])
         ->name('admin.dashboard');
-
-    Route::get('/admin_profile/{id}', [AdminController::class, 'showProfile'])
-        ->name('admin_profile');
-
-    Route::put('/admin_profile/{id}', [AdminController::class, 'updateProfile'])
-        ->name('update.admin_profile');
-
-    Route::delete('/admin_profile', [AdminController::class, 'deleteProfile'])
-        ->name('delete.admin_profile');
 
     Route::delete('/admin/users/{user}', [AdminController::class, 'deleteUser'])
         ->name('admin.users.delete');

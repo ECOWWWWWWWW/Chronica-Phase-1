@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    {{-- Header --}}
+
     <div class="mb-8">
         <h1 class="text-3xl mb-2 text-gray-900">
             Admin Dashboard

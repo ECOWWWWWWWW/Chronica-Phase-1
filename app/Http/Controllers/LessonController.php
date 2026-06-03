@@ -14,6 +14,8 @@ use App\Models\LessonTemplate;
 use Illuminate\Support\Facades\Storage;
 use App\Models\SystemSetting;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 
 class LessonController extends Controller
 {
@@ -27,8 +29,6 @@ class LessonController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'subject' => ['nullable', 'string', 'max:255'],
             'grade_level' => ['nullable', 'string', 'max:255'],
-            'content' => ['nullable', 'string'],
-            'status' => ['nullable', 'string', 'in:draft,pending,approved,returned,archived'],
         ]);
 
         $lesson = Lesson::create([
@@ -36,8 +36,7 @@ class LessonController extends Controller
             'title' => $validated['title'],
             'subject' => $validated['subject'] ?? null,
             'grade_level' => $validated['grade_level'] ?? null,
-            'content' => $validated['content'] ?? '',
-            'status' => $validated['status'] ?? 'draft',
+            'status' => 'draft',
         ]);
 
         return response()->json([
@@ -51,21 +50,22 @@ class LessonController extends Controller
     {
         abort_unless($lesson->teacher_id === Auth::id(), 403);
 
+        if (! in_array($lesson->status, ['draft', 'returned'], true)) {
+            return response()->json([
+                'message' => 'Only draft or returned lessons can be edited.',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'subject' => ['nullable', 'string', 'max:255'],
             'grade_level' => ['nullable', 'string', 'max:255'],
-            'content' => ['nullable', 'string'],
-            'status' => ['nullable', 'string', 'in:draft,pending,approved,returned,archived'],
         ]);
 
         $lesson->update([
             'title' => $validated['title'],
             'subject' => $validated['subject'] ?? $lesson->subject,
             'grade_level' => $validated['grade_level'] ?? $lesson->grade_level,
-            'content' => $validated['content'] ?? '',
-            'status' => $validated['status'] ?? $lesson->status,
-            // 'document_key' => 'lesson-' . $lesson->id . '-' . time(),
         ]);
 
         return response()->json([
@@ -78,6 +78,12 @@ class LessonController extends Controller
     public function edit(Lesson $lesson)
     {
         abort_unless($lesson->teacher_id === Auth::id(), 403);
+
+        if (! in_array($lesson->status, ['draft', 'returned'])) {
+            return redirect()
+                ->route('lesson.view', $lesson)
+                ->with('error', 'This lesson is already submitted and can only be viewed.');
+        }
 
         if (!$lesson->file_path) {
             return view('teacher.create-lesson', [
@@ -131,7 +137,7 @@ class LessonController extends Controller
 
                 'user' => [
                     'id' => (string) auth()->id(),
-                    'name' => auth()->user()->name ?? 'Teacher',
+                    'name' => trim((auth()->user()->fname ?? '') . ' ' . (auth()->user()->lname ?? '')) ?: 'Teacher',
                 ],
 
                 'customization' => [
@@ -170,7 +176,7 @@ class LessonController extends Controller
                 'mode' => 'view',
                 'user' => [
                     'id' => (string) Auth::id(),
-                    'name' => Auth::user()->name ?? 'Teacher',
+                    'name' => trim((Auth::user()->fname ?? '') . ' ' . (Auth::user()->lname ?? '')) ?: 'Teacher',
                 ],
             ],
             'height' => '100%',
@@ -187,6 +193,10 @@ class LessonController extends Controller
     {
         abort_unless($lesson->teacher_id === Auth::id(), 403);
 
+        if (! in_array($lesson->status, ['draft', 'archived'], true)) {
+            return back()->with('error', 'Only draft or archived lessons can be deleted.');
+        }
+
         $previousStatus = $lesson->status;
 
         if ($lesson->file_path) {
@@ -196,8 +206,6 @@ class LessonController extends Controller
                 unlink($filePath);
             }
         }
-        $mode = $lesson->status === 'draft' ? 'edit' : 'view';
-
         $lesson->delete();
 
         if ($previousStatus === 'archived') {
@@ -242,6 +250,15 @@ class LessonController extends Controller
 
     public function onlyOfficeCallback(Request $request, Lesson $lesson)
     {
+        if (! $this->isValidOnlyOfficeCallback($request)) {
+            Log::warning('ONLYOFFICE callback denied', [
+                'lesson_id' => $lesson->id,
+                'ip' => $request->ip(),
+            ]);
+
+            return response()->json(['error' => 1], 403);
+        }
+
         Log::info('ONLYOFFICE callback received', [
             'lesson_id' => $lesson->id,
             'data' => $request->all(),
@@ -250,7 +267,20 @@ class LessonController extends Controller
         $data = $request->all();
 
         try {
-            if (in_array(($data['status'] ?? null), [2, 6]) && isset($data['url'])) {
+            if (! $lesson->file_path) {
+                return response()->json(['error' => 0]);
+            }
+
+            if (! in_array($lesson->status, ['draft', 'returned'], true)) {
+                Log::warning('ONLYOFFICE callback ignored for view-only lesson', [
+                    'lesson_id' => $lesson->id,
+                    'status' => $lesson->status,
+                ]);
+
+                return response()->json(['error' => 0]);
+            }
+
+            if (in_array(($data['status'] ?? null), [2, 6], true) && isset($data['url'])) {
                 Log::info('ONLYOFFICE trying to download edited file', [
                     'url' => $data['url'],
                 ]);
@@ -267,23 +297,18 @@ class LessonController extends Controller
                     return response()->json(['error' => 1]);
                 }
 
-                if ($lesson->file_path) {
-                    file_put_contents(
-                        storage_path('app/public/' . $lesson->file_path),
-                        $response->body()
-                    );
+                Storage::disk('public')->put($lesson->file_path, $response->body());
 
-                    if ($lesson->status === 'returned') {
-                        $lesson->update([
-                            'has_revision_changes' => true,
-                        ]);
-                    }
-
-                    Log::info('ONLYOFFICE document saved successfully', [
-                        'lesson_id' => $lesson->id,
-                        'file_path' => $lesson->file_path,
+                if ($lesson->status === 'returned') {
+                    $lesson->update([
+                        'has_revision_changes' => true,
                     ]);
                 }
+
+                Log::info('ONLYOFFICE document saved successfully', [
+                    'lesson_id' => $lesson->id,
+                    'file_path' => $lesson->file_path,
+                ]);
             }
 
             return response()->json(['error' => 0]);
@@ -483,7 +508,6 @@ class LessonController extends Controller
             'grade_level' => null,
             'section' => null,
             'term' => null,
-            'content' => null,
 
             'file_path' => $path,
             'file_name' => $fileName,
@@ -521,7 +545,6 @@ class LessonController extends Controller
 
             'subject' => $validated['subject'] ?? null,
             'grade_level' => $validated['grade_level'] ?? null,
-            'content' => null,
             'file_path' => $path,
             'file_name' => $fileName,
             'file_type' => 'docx',
@@ -549,6 +572,14 @@ class LessonController extends Controller
     public function submitLesson(Lesson $lesson)
     {
         abort_unless($lesson->teacher_id === Auth::id(), 403);
+
+        if (! in_array($lesson->status, ['draft', 'returned'], true)) {
+            return back()->with('error', 'Only draft or returned lessons can be submitted.');
+        }
+
+        if ($lesson->status === 'returned' && ! $lesson->has_revision_changes) {
+            return back()->with('error', 'Please edit the returned lesson before resubmitting it.');
+        }
 
         $missing = [];
 
@@ -637,6 +668,8 @@ class LessonController extends Controller
         $lesson->update([
             'status' => 'draft',
             'submitted_at' => null,
+            'has_revision_changes' => false,
+            'is_revision_resubmitted' => false,
         ]);
 
         return redirect()
@@ -794,6 +827,10 @@ class LessonController extends Controller
     {
         abort_unless($lesson->teacher_id === Auth::id(), 403);
 
+        if ($lesson->status !== 'draft') {
+            return back()->with('error', 'Only draft lessons can be archived.');
+        }
+
         Log::info('Archive button clicked', [
             'lesson_id' => $lesson->id,
             'old_status' => $lesson->status,
@@ -912,6 +949,29 @@ class LessonController extends Controller
         return view('teacher.settings');
     }
 
+    public function updateTeacherPassword(Request $request)
+    {
+        abort_unless(Auth::user()->role === 'teacher', 403);
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => [
+                'required',
+                'confirmed',
+                'different:current_password',
+                Password::min(8)->letters()->numbers(),
+            ],
+        ]);
+
+        $request->user()->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        return redirect()
+            ->route('settings')
+            ->with('success', 'Password updated successfully.');
+    }
+
     public function searchLessons(Request $request)
     {
         $search = trim($request->input('q'));
@@ -961,6 +1021,52 @@ class LessonController extends Controller
         }
 
         return $title;
+    }
+
+    private function isValidOnlyOfficeCallback(Request $request): bool
+    {
+        $secret = config('onlyoffice.jwt_secret');
+
+        if (blank($secret)) {
+            Log::warning('ONLYOFFICE callback JWT validation skipped because ONLYOFFICE_JWT_SECRET is not configured.');
+
+            return true;
+        }
+
+        $header = $request->bearerToken();
+
+        if (! $header) {
+            return false;
+        }
+
+        $parts = explode('.', $header);
+
+        if (count($parts) !== 3) {
+            return false;
+        }
+
+        [$encodedHeader, $encodedPayload, $signature] = $parts;
+        $expected = $this->base64UrlEncode(
+            hash_hmac('sha256', $encodedHeader . '.' . $encodedPayload, $secret, true)
+        );
+
+        if (! hash_equals($expected, $signature)) {
+            return false;
+        }
+
+        $payload = json_decode($this->base64UrlDecode($encodedPayload), true);
+
+        return is_array($payload);
+    }
+
+    private function base64UrlEncode(string $value): string
+    {
+        return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
+    }
+
+    private function base64UrlDecode(string $value): string
+    {
+        return base64_decode(strtr($value, '-_', '+/')) ?: '';
     }
 
     private function getSystemSettings(): array

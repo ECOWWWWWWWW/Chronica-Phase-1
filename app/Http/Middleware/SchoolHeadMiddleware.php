@@ -16,8 +16,7 @@ class SchoolHeadMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-
-        if(!Auth::check() || Auth::user()->role !== 'school_head'){
+        if (! Auth::check() || Auth::user()->role !== 'school_head') {
             abort(403, 'Unauthorized');
         }
 

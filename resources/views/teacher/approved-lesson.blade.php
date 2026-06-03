@@ -20,10 +20,6 @@
             ->first();
     @endphp
 
-    <div class="fixed left-0 lg:left-64 right-0 top-16 bottom-0 overflow-y-auto" style="background-color: #F3F4F6;">
-
-        <main class="p-8">
-
             {{-- Header --}}
             <div class="mb-8">
                 <h1 class="text-3xl mb-2" style="color: #111827;">
@@ -228,12 +224,6 @@
                                 </button>
                             </form>
 
-                            <button type="button"
-                                class="flex items-center space-x-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors">
-                                <i data-lucide="download" class="w-4 h-4"></i>
-                                <span>Download PDF</span>
-                            </button>
-
                         </div>
 
                     </div>
@@ -257,10 +247,6 @@
             <div class="mt-6">
                 {{ $approvedLessons->links() }}
             </div>
-
-        </main>
-
-    </div>
 
     <script>
         if (window.lucide) {

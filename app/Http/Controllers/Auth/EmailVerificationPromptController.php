@@ -15,7 +15,16 @@ class EmailVerificationPromptController extends Controller
     public function __invoke(Request $request): RedirectResponse|View
     {
         return $request->user()->hasVerifiedEmail()
-                    ? redirect()->intended(route('dashboard', absolute: false))
+                    ? redirect()->intended(route($this->homeRouteName($request), [], false))
                     : view('auth.verify-email');
+    }
+
+    private function homeRouteName(Request $request): string
+    {
+        return match ($request->user()->role) {
+            'admin' => 'admin.dashboard',
+            'school_head' => 'head.dashboard',
+            default => 'teacher.dashboard',
+        };
     }
 }

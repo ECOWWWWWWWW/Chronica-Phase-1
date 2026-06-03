@@ -14,11 +14,20 @@ class EmailVerificationNotificationController extends Controller
     public function store(Request $request): RedirectResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->intended(route('dashboard', absolute: false));
+            return redirect()->intended(route($this->homeRouteName($request), [], false));
         }
 
         $request->user()->sendEmailVerificationNotification();
 
         return back()->with('status', 'verification-link-sent');
+    }
+
+    private function homeRouteName(Request $request): string
+    {
+        return match ($request->user()->role) {
+            'admin' => 'admin.dashboard',
+            'school_head' => 'head.dashboard',
+            default => 'teacher.dashboard',
+        };
     }
 }

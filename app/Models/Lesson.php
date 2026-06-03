@@ -34,6 +34,8 @@ class Lesson extends Model
     ];
 
     protected $casts = [
+        'has_revision_changes' => 'boolean',
+        'is_revision_resubmitted' => 'boolean',
         'submitted_at' => 'datetime',
         'approved_at' => 'datetime',
     ];

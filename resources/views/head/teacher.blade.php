@@ -225,8 +225,7 @@
                 $barColor = $rate >= 85 ? '#10B981' : ($rate >= 50 ? '#F59E0B' : '#DC2626');
             @endphp
 
-            <div class="bg-white rounded-lg p-6 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer"
-                onclick='openTeacherModal(@json($teacher))'>
+            <div class="bg-white rounded-lg p-6 shadow-md hover:shadow-lg transition-all duration-200">
 
                 {{-- Header --}}
                 <div class="flex items-start justify-between mb-4">
@@ -383,62 +382,6 @@
     </div>
 
     <script>
-        function getInitials(name) {
-            return name
-                .split(' ')
-                .map(part => part.charAt(0).toUpperCase())
-                .join('');
-        }
-
-        function openTeacherModal(teacher) {
-            const modal = document.getElementById('teacherDetailModal');
-
-            document.getElementById('modalTeacherInitials').textContent = getInitials(teacher.name);
-            document.getElementById('modalTeacherName').textContent = teacher.name;
-            document.getElementById('modalTeacherDepartment').textContent = teacher.teachingLevel;
-
-            document.getElementById('modalTeacherEmail').textContent = teacher.email;
-            document.getElementById('modalTeacherPhone').textContent = teacher.phone;
-
-            document.getElementById('modalTeacherTotalLessons').textContent = teacher.totalLessons;
-            document.getElementById('modalTeacherApprovedLessons').textContent = teacher.approvedLessons;
-            document.getElementById('modalTeacherApprovalRate').textContent = teacher.approvalRate + '%';
-            document.getElementById('modalTeacherAvgReviewTime').textContent = teacher.avgReviewTime;
-
-            const subjectContainer = document.getElementById('modalTeacherSubjects');
-            subjectContainer.innerHTML = '';
-
-            teacher.subjects.forEach(subject => {
-                const span = document.createElement('span');
-                span.className = 'px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-700';
-                span.textContent = subject;
-                subjectContainer.appendChild(span);
-            });
-
-            const sectionContainer = document.getElementById('modalTeacherSections');
-            sectionContainer.innerHTML = '';
-
-            teacher.sections.forEach(section => {
-                const span = document.createElement('span');
-                span.className = 'px-3 py-1 rounded-full text-sm bg-gray-100 text-gray-700';
-                span.textContent = section;
-                sectionContainer.appendChild(span);
-            });
-
-            document.getElementById('modalViewLessonsLink').href = '/school-head/teachers/' + teacher.id + '/lessons';
-            document.getElementById('modalSendMessageLink').href = '/school-head/teachers/' + teacher.id + '/message';
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeTeacherModal() {
-            const modal = document.getElementById('teacherDetailModal');
-
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
         function toggleAddTeacherForm() {
             const form = document.getElementById('addTeacherForm');
             form.classList.toggle('hidden');

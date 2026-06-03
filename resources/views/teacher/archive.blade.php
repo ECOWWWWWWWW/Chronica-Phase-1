@@ -6,10 +6,6 @@
         $searchQuery = request('search', '');
     @endphp
 
-    <div class="fixed left-0 lg:left-64 right-0 top-16 bottom-0 overflow-y-auto" style="background-color: #F3F4F6;">
-
-        <main class="p-8">
-
             {{-- Header --}}
             <div class="mb-8">
                 <h1 class="text-3xl mb-2" style="color: #111827;">
@@ -306,10 +302,6 @@
 
                 </div>
             </div>
-
-        </main>
-
-    </div>
 
     <script>
         if (window.lucide) {

@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use App\Models\LessonTemplate;
 use Illuminate\Support\Facades\Storage;
 use App\Models\SystemSetting;
@@ -37,11 +38,6 @@ class AdminController extends Controller
             'recentUsers'
         ));
     }
-    public function head()
-    {
-        return view('head.index');
-    }
-
     public function users()
     {
         $query = User::withCount('lessons');
@@ -182,9 +178,17 @@ class AdminController extends Controller
 
     public function updatePassword(Request $request)
     {
+
+        abort_unless(Auth::user()->role === 'admin', 403);
+
         $validated = $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => [
+                'required',
+                'confirmed',
+                'different:current_password',
+                Password::min(8)->letters()->numbers(),
+            ],
         ]);
 
         $request->user()->update([
@@ -272,11 +276,6 @@ class AdminController extends Controller
             ->with('success', 'Lesson plan template deleted successfully.');
     }
 
-    public function showProfile($id)
-    {
-        $user = User::findorFail($id);
-        return view('admin.admin_profile', compact('user'));
-    }
 
     public function storeUser(Request $request)
     {
@@ -311,31 +310,6 @@ class AdminController extends Controller
             ->with('success', 'User created successfully.');
     }
 
-    public function updateProfile(Request $request, $id)
-    {
-        $user = User::findorFail($id);
-        $authUser = Auth::user();
-
-        if ($authUser->role === 'admin' && $user->role === 'admin' && $authUser->id !== $user->id) {
-            abort(403, 'Cannot edit other admin');
-        }
-
-        $request->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|unique:users,email,' . $user->id,
-            'role' => 'required|in:user,admin,school_head',
-            'password' => 'nullable|min:6|confirmed',
-        ]);
-
-        $user->name = $request->name;
-        $user->email = $request->email;
-        $user->role = $request->role;
-        $user->password = $request->password ? bcrypt($request->password) : $user->password;
-        $user->save();
-
-        return redirect()->back();
-    }
-
     public function deleteUser(User $user)
     {
         if (Auth::id() === $user->id) {
@@ -351,12 +325,5 @@ class AdminController extends Controller
             ->with('success', 'User deleted successfully.');
     }
 
-    public function deleteProfile()
-    {
-        $admin = Auth::user();
-        Auth::logout();
-        $admin->delete();
-
-        return redirect()->route('login');
-    }
+    
 }

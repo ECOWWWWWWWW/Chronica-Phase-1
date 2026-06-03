@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use App\Models\SystemSetting;
 use Carbon\Carbon;
+use Illuminate\Validation\Rules\Password;
 
 class SchoolHeadController extends Controller
 {
@@ -284,6 +285,7 @@ class SchoolHeadController extends Controller
 
     public function updatePassword(Request $request)
     {
+
         abort_unless(Auth::user()->role === 'school_head', 403);
 
         $validated = $request->validate([
@@ -478,7 +480,7 @@ class SchoolHeadController extends Controller
                 $name = trim(($teacher->fname ?? '') . ' ' . ($teacher->lname ?? ''));
 
                 if ($name === '') {
-                    $name = $teacher->name ?? 'Unknown Teacher';
+                    $name = 'Unknown Teacher';
                 }
 
                 $reviewed = $teacher->approved + $teacher->returned;
@@ -640,6 +642,10 @@ class SchoolHeadController extends Controller
                     ? $submittedAt->diffInMinutes(now())
                     : 0,
 
+                'daysWaiting' => $submittedAt
+                    ? $submittedAt->diffInDays(now())
+                    : 0,
+
                 'priority' => $submittedAt && $submittedAt->diffInHours(now()) >= 24
                     ? 'high'
                     : 'medium',
@@ -654,6 +660,12 @@ class SchoolHeadController extends Controller
     public function reviewLesson(Lesson $lesson)
     {
         abort_unless(Auth::user()->role === 'school_head', 403);
+
+        if ($lesson->status !== 'pending') {
+            return redirect()
+                ->route('head.approve')
+                ->with('error', 'Only pending lessons can be reviewed.');
+        }
 
         $lesson->load('teacher', 'approver');
 
@@ -733,6 +745,12 @@ class SchoolHeadController extends Controller
     public function reviewAction(Request $request, Lesson $lesson)
     {
         abort_unless(Auth::user()->role === 'school_head', 403);
+
+        if ($lesson->status !== 'pending') {
+            return redirect()
+                ->route('head.approve')
+                ->with('error', 'Only pending lessons can be reviewed.');
+        }
 
         $validated = $request->validate([
             'action_type' => ['required', 'in:approve,return'],

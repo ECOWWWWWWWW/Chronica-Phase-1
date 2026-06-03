@@ -71,12 +71,6 @@
         }
     @endphp
 
-    <div class="flex h-screen" style="background-color: #F3F4F6;">
-
-        <div class="flex-1 flex flex-col overflow-hidden">
-
-            <main class="flex-1 p-8">
-
                 {{-- Header --}}
                 <div class="mb-8">
                     <h1 class="text-3xl mb-2" style="color: #111827;">
@@ -368,9 +362,4 @@
                     </div>
                 @endif
 
-            </main>
-
-        </div>
-
-    </div>
 @endsection

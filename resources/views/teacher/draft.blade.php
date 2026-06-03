@@ -1,8 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="fixed left-64 right-0 top-16 bottom-0 overflow-y-auto" style="background-color: #F5F5F5">
-        <div class="w-full max-w-7xl mx-auto p-8">
+    <div class="w-full max-w-7xl mx-auto">
             @if (session('success'))
                 <div class="mb-4 rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700">
                     {{ session('success') }}
@@ -112,7 +111,6 @@
                 </table>
             </div>
 
-        </div>
     </div>
 
     <script>
